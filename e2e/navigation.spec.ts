@@ -1,0 +1,168 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("deep links", () => {
+  test("scrolls a below-the-fold target into view before showing its callout", async ({ page }) => {
+    await page.goto("/demo/northstar?step=3");
+
+    const callout = page.getByTestId("tour-callout");
+    const target = page.getByTestId("fact-citation-union-labor");
+    await expect(callout).toBeVisible();
+    await expect(target).toBeInViewport();
+
+    const targetBox = await target.boundingBox();
+    expect(targetBox).not.toBeNull();
+    expect(targetBox!.y).toBeGreaterThanOrEqual(0);
+    expect(targetBox!.y + targetBox!.height).toBeLessThanOrEqual(900);
+  });
+
+  test("opens the demo at the requested step with a coherent scene", async ({ page }) => {
+    await page.goto("/demo/northstar?step=8");
+
+    await expect(page.getByTestId("welcome-card")).toBeHidden();
+    await expect(page.getByTestId("tour-callout")).toContainText("8 of 9");
+    await expect(page.getByRole("heading", { name: "Requirement matrix" })).toBeVisible();
+    await expect(page.getByTestId("inspect-gate")).toBeVisible();
+  });
+
+  test("falls back to the welcome card for an unusable step value", async ({ page }) => {
+    for (const value of ["0", "99", "abc", "-1", ""]) {
+      await page.goto(`/demo/northstar?step=${value}`);
+      await expect(page.getByTestId("welcome-card")).toBeVisible();
+    }
+  });
+
+  test("keeps unrelated query parameters when the step changes", async ({ page }) => {
+    await page.goto("/demo/northstar?utm_source=deck&step=1");
+    await page.getByTestId("create-proposal").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+    await expect(page).toHaveURL(/utm_source=deck/);
+    await expect(page).toHaveURL(/step=2/);
+  });
+
+  test("the landing page shortcut jumps straight to the vendor comparison", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("jump-to-comparison").click();
+    await expect(page).toHaveURL(/step=8/);
+    await expect(page.getByTestId("tour-callout")).toContainText("8 of 9");
+  });
+});
+
+test.describe("player controls", () => {
+  test("Back returns to the previous step and replays it", async ({ page }) => {
+    await page.goto("/demo/northstar?step=1");
+    await page.getByTestId("create-proposal").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+
+    await page.getByRole("button", { name: "Previous step" }).click();
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page).toHaveURL(/step=1/);
+    await expect(page.getByTestId("player-next")).toBeDisabled();
+
+    // Back is unavailable on the first step.
+    await expect(page.getByRole("button", { name: "Previous step" })).toBeDisabled();
+  });
+
+  test("ArrowLeft steps back once the current step is complete", async ({ page }) => {
+    await page.goto("/demo/northstar?step=1");
+    await page.getByTestId("create-proposal").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+  });
+
+  test("Restart returns to step 1 with a clean scene", async ({ page }) => {
+    await page.goto("/demo/northstar?step=6");
+    await page.getByTestId("publish-proposal").click();
+    await page.getByTestId("confirm-publish").click();
+    await expect(page.getByTestId("view-vendor-responses")).toBeVisible();
+
+    await page.getByTestId("player-restart").click();
+
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page).toHaveURL(/step=1/);
+    await expect(page.getByTestId("create-proposal")).toBeVisible();
+    await expect(page.getByTestId("player-next")).toBeDisabled();
+  });
+
+  test("Explore removes the guided overlay but keeps the product clickable", async ({ page }) => {
+    await page.goto("/demo/northstar?step=1");
+    await page.getByTestId("explore-mode").click();
+
+    await expect(page.getByTestId("tour-callout")).toBeHidden();
+    await expect(page.getByTestId("resume-tour-banner")).toBeVisible();
+
+    // The simulated product still responds; it simply stops narrating.
+    await page.getByTestId("create-proposal").click();
+    await expect(page.getByTestId("use-sample-files")).toBeVisible();
+    await expect(page.getByTestId("tour-callout")).toBeHidden();
+
+    await page.getByTestId("resume-tour").click();
+    await expect(page.getByTestId("tour-callout")).toBeVisible();
+  });
+
+  test("the finish screen can hand the viewer back to the product", async ({ page }) => {
+    await page.goto("/demo/northstar?step=finish");
+    await expect(page.getByTestId("finish-card")).toBeVisible();
+
+    await page.getByTestId("finish-explore").click();
+
+    await expect(page.getByTestId("finish-card")).toBeHidden();
+    await expect(page.getByTestId("resume-tour-banner")).toBeVisible();
+    await expect(page.getByTestId("tour-callout")).toBeHidden();
+  });
+
+  test("Restart from the finish screen replays the tour from step 1", async ({ page }) => {
+    await page.goto("/demo/northstar?step=finish");
+    await page.getByTestId("finish-restart").click();
+
+    await expect(page.getByTestId("finish-card")).toBeHidden();
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page.getByTestId("create-proposal")).toBeVisible();
+  });
+
+  test("Close returns to the demo centre", async ({ page }) => {
+    await page.goto("/demo/northstar?step=3");
+    await page.getByRole("link", { name: /Close the demo/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("heading", { name: /From event brief to decision-ready RFP/i }),
+    ).toBeVisible();
+  });
+});
+
+test.describe("drawers and modals", () => {
+  test("the citation drawer traps focus, closes on Escape, and restores focus", async ({ page }) => {
+    await page.goto("/demo/northstar?step=3");
+
+    const trigger = page.getByTestId("fact-citation-union-labor");
+    await trigger.click();
+
+    const drawer = page.getByTestId("citation-drawer");
+    await expect(drawer).toBeVisible();
+
+    // Focus starts inside the drawer and stays there while tabbing.
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press("Tab");
+      const inside = await drawer.evaluate((element) =>
+        element.contains(document.activeElement),
+      );
+      expect(inside).toBe(true);
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test("the publish confirmation can be cancelled without publishing", async ({ page }) => {
+    await page.goto("/demo/northstar?step=6");
+    await page.getByTestId("publish-proposal").click();
+    await expect(page.getByTestId("publish-modal")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("publish-modal")).toBeHidden();
+    await expect(page.getByTestId("publish-proposal")).toBeVisible();
+    await expect(page.getByTestId("view-vendor-responses")).toBeHidden();
+  });
+});

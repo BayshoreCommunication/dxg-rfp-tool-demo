@@ -1,0 +1,77 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { Compass, Play } from "lucide-react";
+import { useSyncExternalStore } from "react";
+
+import { RfpilotWordmark } from "@/components/ui/Logo";
+import { useDemo } from "./DemoStore";
+
+const subscribeToHydration = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+
+export default function WelcomeCard() {
+  const { tour, start, enterExplore, reducedMotion } = useDemo();
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    clientSnapshot,
+    serverSnapshot,
+  );
+
+  return (
+    <div className="absolute inset-0 z-50 grid place-items-center bg-navy/45 p-4 backdrop-blur-[2px]">
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-busy={!hydrated}
+        aria-labelledby="demo-welcome-title"
+        data-testid="welcome-card"
+        initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
+        className="w-full max-w-lg rounded-3xl border border-gray-border bg-white p-6 text-center shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)] sm:p-8"
+      >
+        <RfpilotWordmark className="justify-center" />
+
+        <h1
+          id="demo-welcome-title"
+          className="mt-5 text-2xl font-extrabold leading-tight text-navy sm:text-[28px]"
+        >
+          {tour.welcome.title}
+        </h1>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray sm:text-[15px]">
+          {tour.welcome.body}
+        </p>
+
+        <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <button
+            type="button"
+            onClick={start}
+            disabled={!hydrated}
+            data-testid="start-tour"
+            autoFocus
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-deep px-6 text-sm font-extrabold text-white transition-colors hover:bg-[#005882] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+          >
+            <Play size={16} aria-hidden />
+            {tour.welcome.primaryCta}
+          </button>
+          <button
+            type="button"
+            onClick={enterExplore}
+            disabled={!hydrated}
+            data-testid="explore-on-my-own"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-border bg-white px-5 text-sm font-extrabold text-navy transition-colors hover:bg-gray-panel disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+          >
+            <Compass size={16} aria-hidden />
+            {tour.welcome.secondaryCta}
+          </button>
+        </div>
+
+        <p className="mt-5 text-xs text-gray-soft">
+          9 steps · about 3 minutes · sample data only
+        </p>
+      </motion.div>
+    </div>
+  );
+}

@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+/* RFPilot brand typeface, copied from the product's public/fonts. */
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("/fonts/Proxima_Nova_Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("/fonts/Proxima_Nova_Semibold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Proxima Nova";
+  src: url("/fonts/Proxima_Nova_Extrabold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Primary — Water Blue. `brand` is the identity colour; `brand-deep` is the
+     variant used wherever text-sized contrast has to clear WCAG AA. */
+  --color-brand: #008ad2;
+  --color-brand-light: #2fc6f5; /* Medium Turquoise — decorative accent */
+  --color-brand-deep: #0069a0;
+  --color-brand-muted: #e0f1fa;
+  --color-brand-tint: #f2f9fd;
+
+  /* Secondary — Dark Jungle Green */
+  --color-navy: #222628;
+  --color-navy-light: #434748;
+  --color-navy-muted: #edeeee;
+
+  /* Neutral — Davy Grey */
+  --color-gray: #565859;
+  --color-gray-soft: #6b6d6e; /* AA-safe secondary text */
+  --color-gray-muted: #969798; /* non-text / decorative only */
+  --color-gray-border: #e4e4e4;
+  --color-gray-panel: #f9f9f9;
+  --color-gray-shell: #f4f5f6;
+
+  --font-sans:
+    "Proxima Nova", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", ui-monospace, monospace;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--color-gray);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* One consistent, always-visible focus treatment. */
+:where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-deep);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.demo-scrollbar {
+  scrollbar-color: rgba(86, 88, 89, 0.35) transparent;
+  scrollbar-width: thin;
+}
+.demo-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.demo-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.demo-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(86, 88, 89, 0.3);
+}
+.demo-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(86, 88, 89, 0.5);
+}
+
+/* Spotlight: a transparent hole punched through a dimmed page. The element is
+   pointer-events:none so the control underneath stays clickable. */
+.demo-spotlight {
+  box-shadow:
+    0 0 0 3px rgba(0, 138, 210, 0.85),
+    0 0 0 9999px rgba(34, 38, 40, 0.55);
+}
+
+@keyframes demo-spotlight-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px rgba(0, 138, 210, 0.85),
+      0 0 0 9999px rgba(34, 38, 40, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px rgba(47, 198, 245, 0.45),
+      0 0 0 9999px rgba(34, 38, 40, 0.55);
+  }
+}
+
+.demo-spotlight-pulse {
+  animation: demo-spotlight-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-spotlight-pulse {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes demo-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes demo-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,78 @@
+import { getTour, northstarTour, resolveStepText, tours, VENDOR_COMPARISON_STEP } from "@/data/tours";
+import { initialSceneState, sceneStateForStep } from "@/lib/scene-state";
+
+describe("tour configuration", () => {
+  it("registers the Northstar tour and resolves it by id", () => {
+    expect(getTour("northstar")).toBe(northstarTour);
+    expect(getTour("does-not-exist")).toBeUndefined();
+    expect(tours).toContain(northstarTour);
+  });
+
+  it("has nine steps numbered consecutively from one", () => {
+    expect(northstarTour.steps).toHaveLength(9);
+    northstarTour.steps.forEach((step, index) => {
+      expect(step.number).toBe(index + 1);
+    });
+  });
+
+  it("gives every step a unique id and a unique required interaction", () => {
+    const ids = northstarTour.steps.map((step) => step.id);
+    const interactions = northstarTour.steps.map((step) => step.requiredInteraction);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(interactions).size).toBe(interactions.length);
+  });
+
+  it("gives every step the copy the callout needs", () => {
+    for (const step of northstarTour.steps) {
+      const state = sceneStateForStep(step.number);
+      expect(step.title.length).toBeGreaterThan(0);
+      expect(step.eyebrow.length).toBeGreaterThan(0);
+      expect(resolveStepText(step.body, state, false).length).toBeGreaterThan(20);
+      expect(resolveStepText(step.actionHint, state, false).length).toBeGreaterThan(0);
+      expect(step.browserPath.startsWith("/")).toBe(true);
+    }
+  });
+
+  it("resolves an anchor id for every step in both fresh and prerequisite state", () => {
+    for (const step of northstarTour.steps) {
+      expect(step.anchor(initialSceneState)).toMatch(/^[a-z0-9-]+$/);
+      expect(step.anchor(sceneStateForStep(step.number))).toMatch(/^[a-z0-9-]+$/);
+    }
+  });
+
+  it("moves the anchor as the scene progresses on multi-part steps", () => {
+    const sources = northstarTour.steps[1]!;
+    expect(sources.anchor(initialSceneState)).toBe("sources-use-samples");
+    expect(sources.anchor({ ...initialSceneState, sourcesAdded: true })).toBe(
+      "sources-analyze",
+    );
+
+    const publish = northstarTour.steps[5]!;
+    expect(publish.anchor(initialSceneState)).toBe("publish-button");
+    expect(publish.anchor({ ...initialSceneState, published: true })).toBe(
+      "publish-view-responses",
+    );
+  });
+
+  it("reserves manual advance for the steps that open a drawer", () => {
+    const manual = northstarTour.steps
+      .filter((step) => step.advance === "manual")
+      .map((step) => step.id);
+    expect(manual).toEqual(["requirements", "comparison"]);
+  });
+
+  it("points the vendor-comparison shortcut at a real step", () => {
+    expect(VENDOR_COMPARISON_STEP).toBeGreaterThanOrEqual(7);
+    expect(VENDOR_COMPARISON_STEP).toBeLessThanOrEqual(northstarTour.steps.length);
+    const step = northstarTour.steps[VENDOR_COMPARISON_STEP - 1]!;
+    expect(["responses", "comparison"]).toContain(step.scene);
+  });
+
+  it("carries welcome and finish copy", () => {
+    expect(northstarTour.welcome.primaryCta).toBe("Start tour");
+    expect(northstarTour.welcome.secondaryCta).toBe("Explore on my own");
+    expect(northstarTour.finish.primaryCta).toBe("Book a demo");
+    expect(northstarTour.finish.secondaryCta).toBe("Restart tour");
+    expect(northstarTour.finish.tertiaryCta).toBe("Explore the product demo");
+  });
+});

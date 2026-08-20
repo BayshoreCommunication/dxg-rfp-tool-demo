@@ -1,0 +1,121 @@
+import { expect, test } from "@playwright/test";
+
+/** Runs only in the `mobile` Playwright project (see playwright.config.ts). */
+
+const stageScroller = "main div.demo-scrollbar.overflow-y-auto";
+
+const noHorizontalOverflow = async (page: import("@playwright/test").Page) => {
+  const overflow = await page.evaluate((selector) => {
+    const element = document.querySelector(selector) as HTMLElement | null;
+    return element ? element.scrollWidth - element.clientWidth : 0;
+  }, stageScroller);
+  expect(overflow).toBeLessThanOrEqual(1);
+};
+
+test("the callout becomes a bottom sheet and never covers its target", async ({ page }) => {
+  const targets = new Map([
+    [1, "dashboard-create-proposal"],
+    [4, "clarification-option-optional"],
+    [8, "comparison-inspect-backup-stream"],
+  ]);
+
+  for (const [step, anchorId] of targets) {
+    await page.goto(`/demo/northstar?step=${step}`);
+
+    const callout = page.getByTestId("tour-callout");
+    await expect(callout).toBeVisible();
+    await expect(callout).toHaveAttribute("data-placement", /sheet|docked/);
+
+    // The highlighted control is on screen and clear of the sheet.
+    const target = page.locator(`[data-demo-anchor="${anchorId}"]:visible`).first();
+    // The step scrolls its target into view, so measure once that has settled
+    // rather than sampling a frame mid-animation.
+    let targetBox = await target.boundingBox();
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await page.waitForTimeout(120);
+      const nextBox = await target.boundingBox();
+      if (targetBox && nextBox && Math.abs(nextBox.y - targetBox.y) < 0.5) {
+        targetBox = nextBox;
+        break;
+      }
+      targetBox = nextBox;
+    }
+    const calloutBox = await callout.boundingBox();
+    expect(targetBox, `step ${step} target box`).not.toBeNull();
+    expect(calloutBox, `step ${step} callout box`).not.toBeNull();
+
+    const overlapsVertically =
+      targetBox!.y + targetBox!.height > calloutBox!.y &&
+      targetBox!.y < calloutBox!.y + calloutBox!.height;
+    expect(overlapsVertically, `step ${step}: callout overlaps its target`).toBe(false);
+
+    const viewport = page.viewportSize()!;
+    expect(targetBox!.y).toBeGreaterThanOrEqual(0);
+    expect(targetBox!.y + targetBox!.height).toBeLessThanOrEqual(viewport.height);
+
+    // The sheet itself stays inside the viewport.
+    expect(calloutBox!.x).toBeGreaterThanOrEqual(0);
+    expect(calloutBox!.x + calloutBox!.width).toBeLessThanOrEqual(viewport.width + 1);
+  }
+});
+
+test("mobile chrome keeps the product and player compact", async ({ page }) => {
+  await page.goto("/demo/northstar?step=3");
+
+  await expect(page.getByRole("navigation", { name: "RFPilot sections" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Restart tour" })).toBeVisible();
+
+  const footer = page.getByRole("contentinfo", { name: "Demo player controls" });
+  const footerBox = await footer.boundingBox();
+  expect(footerBox).not.toBeNull();
+  expect(footerBox!.height).toBeLessThanOrEqual(60);
+});
+
+test("the vendor matrix becomes a usable stacked layout", async ({ page }) => {
+  await page.goto("/demo/northstar?step=8");
+
+  // The wide matrix is not what a phone gets.
+  await expect(page.locator("table")).toBeHidden();
+
+  const stacked = page.getByTestId("inspect-backup-stream-card");
+  await stacked.scrollIntoViewIfNeeded();
+  await expect(stacked).toBeVisible();
+
+  // Each requirement card carries all three vendors with a readable verdict.
+  const firstCard = page.locator("li", { has: stacked }).first();
+  for (const vendor of ["SignalHouse AV", "Harborlight Production Group", "Lakeside Live Events"]) {
+    await expect(firstCard.getByText(vendor, { exact: true })).toBeVisible();
+  }
+  await expect(firstCard.getByText("Missing", { exact: true })).toBeVisible();
+
+  await noHorizontalOverflow(page);
+
+  // The evidence drawer still works at this width.
+  await stacked.click();
+  const drawer = page.getByTestId("evidence-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByTestId("evidence-lakeside")).toContainText(
+    "No source passage stored",
+  );
+});
+
+test("no scene scrolls sideways at phone width", async ({ page }) => {
+  for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    await page.goto(`/demo/northstar?step=${step}`);
+    await expect(page.getByTestId("tour-callout")).toBeVisible();
+    await noHorizontalOverflow(page);
+  }
+});
+
+test("the landing page reads cleanly on a phone", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: /From event brief to decision-ready RFP/i }),
+  ).toBeVisible();
+  await expect(page.getByTestId("start-interactive-tour")).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
