@@ -229,17 +229,42 @@ describe("restart and finish", () => {
     await expectStep(1);
   });
 
-  it("records a CTA click without leaving the page", async () => {
+  it("joins the waitlist and records the CTA without exposing the email", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true } as Response);
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      writable: true,
+      value: fetchMock,
+    });
     const { user, emit } = renderPlayer({ kind: "finish" });
 
-    const cta = screen.getByTestId("finish-book-demo");
-    expect(cta).toHaveAttribute("href", expect.stringContaining("mailto:"));
+    await user.type(
+      screen.getByTestId("tour-finish-waitlist-email"),
+      "Buyer@Example.com",
+    );
+    await user.click(screen.getByTestId("tour-finish-waitlist-submit"));
+    await screen.findByTestId("tour-finish-waitlist-success");
 
-    await user.click(cta);
     const ctaEvents = emit.mock.calls
       .map((call) => call[0] as DemoEvent)
       .filter((event) => event.name === "demo_cta_clicked");
     expect(ctaEvents).toHaveLength(1);
-    expect(ctaEvents[0]).toMatchObject({ ctaId: "book_demo" });
+    expect(ctaEvents[0]).toMatchObject({
+      ctaId: "join_waitlist",
+      href: "waitlist-form",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/waitlist",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          email: "buyer@example.com",
+          source: "tour-finish",
+        }),
+      }),
+    );
+    if (originalFetch) globalThis.fetch = originalFetch;
+    else Reflect.deleteProperty(globalThis, "fetch");
   });
 });

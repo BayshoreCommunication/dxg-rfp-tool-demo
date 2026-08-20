@@ -57,9 +57,10 @@ step changes, so shared links keep their campaign tags.
 
 ## Deploying to Vercel
 
-Import the directory as a Next.js project and deploy. There are no required
-environment variables, build-time secrets, or external services. The default
-`npm run build` output works as-is.
+Import the directory as a Next.js project and deploy. The demo itself needs no
+environment variables or external services. To collect real waitlist signups,
+configure the webhook described below. The default `npm run build` output works
+as-is.
 
 Note that `app/layout.tsx` sets `robots: { index: false, follow: false }`. Remove
 that if the demo should be indexed.
@@ -72,24 +73,28 @@ that if the demo should be indexed.
 |---|---|
 | Story copy — step titles, callout text, action hints, welcome and finish screens | [`data/tours.ts`](data/tours.ts) |
 | Fixture data — the event, sources, requirements, citations, questions, readiness counts, vendors, comparison verdicts, recommendation | [`data/northstar.ts`](data/northstar.ts) |
-| The booking CTA destination | [`lib/config.ts`](lib/config.ts) — `BOOKING_URL` |
+| The waitlist form and submission behavior | [`components/ui/WaitlistForm.tsx`](components/ui/WaitlistForm.tsx) and [`app/api/waitlist/route.ts`](app/api/waitlist/route.ts) |
 | Landing page copy | [`app/page.tsx`](app/page.tsx) |
 | Brand tokens, fonts, spotlight styling | [`app/globals.css`](app/globals.css) |
 | How a screen looks | the matching file in [`components/scenes/`](components/scenes/) |
 | Player mechanics — spotlight, callout placement, controls | [`components/demo-player/`](components/demo-player/) |
 
-### Changing the booking CTA
+### Connecting the waitlist
 
-Set an optional public environment variable to send the booking buttons to your
-real scheduling page:
+The landing page and tour finish card both submit an email address to
+`/api/waitlist`. Set the server-side webhook URL to forward real signups to your
+CRM, email platform, automation, or database endpoint:
 
 ```bash
-NEXT_PUBLIC_BOOKING_URL="https://calendly.com/your-team/demo"
+WAITLIST_WEBHOOK_URL="https://your-service.example/waitlist"
+WAITLIST_WEBHOOK_SECRET="optional-bearer-token"
 ```
 
-If it is not set, `lib/config.ts` falls back to `mailto:hello@rfpilot.com`. The
-same destination is used by the finish screen's primary CTA and the landing-page
-header.
+The webhook receives JSON containing `email`, `source`, and `submittedAt`. The
+secret, when supplied, is sent as a Bearer authorization header. Local
+development returns a deterministic demo success when no webhook is configured;
+a production deployment returns an error instead of pretending the signup was
+stored, so configure `WAITLIST_WEBHOOK_URL` before launch.
 
 ### Changing story copy
 
@@ -167,7 +172,7 @@ Every `event` carries `name`, `tourId` (`"northstar"`), and `totalSteps` (`9`).
 | `demo_tour_resumed` | `stepNumber`, `stepId` | The viewer returns to the guided tour |
 | `demo_restarted` | — | **Restart** is clicked (followed by `demo_started`) |
 | `demo_completed` | — | The finish screen is reached |
-| `demo_cta_clicked` | `ctaId`, `href` | A finish-screen CTA is clicked (`ctaId`: `book_demo`, `explore_product_demo`) |
+| `demo_cta_clicked` | `ctaId`, `href` | A finish-screen CTA completes (`ctaId`: `join_waitlist`, `explore_product_demo`) |
 
 Host-page listener:
 
@@ -235,7 +240,7 @@ data/
   northstar.ts             all fixture content for the Northstar story
   tours.ts                 tour and step definitions
 lib/
-  config.ts                BOOKING_URL and other outbound destinations
+  config.ts                shared labels and default tour route
   demo-events.ts           typed events, adapters, postMessage envelope
   scene-state.ts           deterministic scene reducer and deep-link state
   step-url.ts              ?step= parsing and serialisation

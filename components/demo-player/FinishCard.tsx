@@ -1,17 +1,17 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CalendarCheck, Compass, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, RotateCcw, ShieldCheck } from "lucide-react";
 
 import { RfpilotWordmark } from "@/components/ui/Logo";
-import { BOOKING_URL } from "@/lib/config";
+import WaitlistForm from "@/components/ui/WaitlistForm";
 import { useDemo } from "./DemoStore";
 
 export default function FinishCard() {
   const { tour, restart, enterExplore, trackCta, reducedMotion } = useDemo();
 
   return (
-    <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-navy/50 p-4 backdrop-blur-[2px]">
+    <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-navy/50 p-2 backdrop-blur-[2px] sm:p-4">
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -20,60 +20,82 @@ export default function FinishCard() {
         initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
-        className="w-full max-w-xl rounded-3xl border border-gray-border bg-white p-6 text-center shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)] sm:p-8"
+        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-gray-border bg-white text-left shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)]"
       >
-        <RfpilotWordmark className="justify-center" />
+        <div className="px-5 pb-5 pt-5 sm:px-8 sm:pb-7 sm:pt-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <RfpilotWordmark />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-muted px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-brand-deep sm:px-3 sm:text-[11px]">
+              <CheckCircle2 size={14} strokeWidth={2.5} aria-hidden />
+              Tour complete <span className="hidden sm:inline">· 9 of 9</span>
+            </span>
+          </div>
 
-        <h1
-          id="demo-finish-title"
-          className="mt-5 text-2xl font-extrabold leading-tight text-navy sm:text-[28px]"
-        >
-          {tour.finish.title}
-        </h1>
-        <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-gray sm:text-[15px]">
-          {tour.finish.body}
-        </p>
+          <h1
+            id="demo-finish-title"
+            className="mt-4 max-w-xl text-[26px] font-extrabold leading-[1.12] tracking-tight text-navy sm:mt-6 sm:text-[34px]"
+          >
+            {tour.finish.title}
+          </h1>
+          <p className="mt-2.5 max-w-xl text-sm leading-[1.65] text-gray sm:mt-3 sm:text-[15px] sm:leading-6">
+            {tour.finish.body}
+          </p>
 
-        <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
-          <a
-            href={BOOKING_URL}
-            data-testid="finish-book-demo"
-            onClick={() => trackCta("book_demo", BOOKING_URL)}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-deep px-6 text-sm font-extrabold text-white transition-colors hover:bg-[#005882] sm:w-auto"
+          <section
+            aria-labelledby="finish-waitlist-title"
+            className="mt-4 rounded-2xl border border-brand/20 bg-brand-muted/60 p-4 sm:mt-6 sm:p-5"
           >
-            <CalendarCheck size={16} aria-hidden />
-            {tour.finish.primaryCta}
-          </a>
-          <button
-            type="button"
-            onClick={restart}
-            data-testid="finish-restart"
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-border bg-white px-5 text-sm font-extrabold text-navy transition-colors hover:bg-gray-panel sm:w-auto"
-          >
-            <RotateCcw size={16} aria-hidden />
-            {tour.finish.secondaryCta}
-          </button>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-deep">
+                  Early access
+                </p>
+                <h2 id="finish-waitlist-title" className="mt-1 text-base font-extrabold text-navy sm:text-lg">
+                  Bring this workflow to your next RFP
+                </h2>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-soft">
+                <ShieldCheck size={14} className="text-brand-deep" aria-hidden />
+                Product updates only
+              </span>
+            </div>
+            <WaitlistForm
+              source="tour-finish"
+              showPrivacy={false}
+              onJoined={() => trackCta("join_waitlist", "waitlist-form")}
+            />
+          </section>
         </div>
 
-        <div className="mt-5 border-t border-gray-border pt-4">
-          <button
-            type="button"
-            onClick={() => {
-              trackCta("explore_product_demo", "explore-mode");
-              enterExplore();
-            }}
-            data-testid="finish-explore"
-            className="inline-flex items-center gap-1.5 text-sm font-extrabold text-brand-deep hover:underline"
-          >
-            <Compass size={15} aria-hidden />
-            {tour.finish.tertiaryCta}
-          </button>
+        <div className="flex flex-col gap-3 border-t border-gray-border bg-gray-panel/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-8">
+          <p className="max-w-none text-[11px] leading-[1.55] text-gray-soft sm:max-w-[250px] sm:text-xs sm:leading-5">
+            Sample data only. RFPilot supports your review—it never selects or awards a vendor.
+          </p>
+          <div className="flex flex-nowrap items-center gap-2">
+            <button
+              type="button"
+              onClick={restart}
+              data-testid="finish-restart"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-gray-border bg-white px-4 text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel"
+            >
+              <RotateCcw size={14} aria-hidden />
+              {tour.finish.secondaryCta}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                trackCta("explore_product_demo", "explore-mode");
+                enterExplore();
+              }}
+              data-testid="finish-explore"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#15191b]"
+            >
+              <span className="sm:hidden">Explore product</span>
+              <span className="hidden sm:inline">{tour.finish.tertiaryCta}</span>
+              <ArrowRight size={14} aria-hidden />
+            </button>
+          </div>
         </div>
-
-        <p className="mt-4 text-xs leading-5 text-gray-soft">
-          Every organization, person, venue, and price in this demo is fictional.
-          RFPilot never selects or awards a vendor on its own.
-        </p>
       </motion.div>
     </div>
   );

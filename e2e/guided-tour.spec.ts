@@ -112,9 +112,9 @@ test("completes the whole guided tour through the required interactions", async 
   const finish = page.getByTestId("finish-card");
   await expect(finish).toBeVisible();
   await expect(finish).toContainText("Ready to make every RFP easier to build and defend?");
-  await expect(page.getByTestId("finish-book-demo")).toHaveAttribute(
-    "href",
-    /^mailto:/,
+  await expect(page.getByTestId("tour-finish-waitlist-email")).toBeVisible();
+  await expect(page.getByTestId("tour-finish-waitlist-submit")).toHaveText(
+    "Join our waitlist",
   );
   await expect(page).toHaveURL(/step=finish/);
 });

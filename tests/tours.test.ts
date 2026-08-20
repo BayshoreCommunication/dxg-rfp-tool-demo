@@ -71,7 +71,7 @@ describe("tour configuration", () => {
   it("carries welcome and finish copy", () => {
     expect(northstarTour.welcome.primaryCta).toBe("Start tour");
     expect(northstarTour.welcome.secondaryCta).toBe("Explore on my own");
-    expect(northstarTour.finish.primaryCta).toBe("Book a demo");
+    expect(northstarTour.finish.primaryCta).toBe("Join our waitlist");
     expect(northstarTour.finish.secondaryCta).toBe("Restart tour");
     expect(northstarTour.finish.tertiaryCta).toBe("Explore the product demo");
   });

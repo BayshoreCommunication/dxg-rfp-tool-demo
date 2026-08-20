@@ -101,7 +101,7 @@ export const northstarTour: Tour = {
   finish: {
     title: "Ready to make every RFP easier to build and defend?",
     body: "You just walked a full RFPilot cycle: cited extraction, a resolved gap, a human-controlled publish, and an advisory vendor comparison backed by source passages.",
-    primaryCta: "Book a demo",
+    primaryCta: "Join our waitlist",
     secondaryCta: "Restart tour",
     tertiaryCta: "Explore the product demo",
   },

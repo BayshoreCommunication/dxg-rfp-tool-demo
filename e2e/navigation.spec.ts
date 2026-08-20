@@ -47,6 +47,21 @@ test.describe("deep links", () => {
   });
 });
 
+test("the landing-page waitlist accepts an email", async ({ page }) => {
+  await page.route("**/api/waitlist", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+  });
+  await page.goto("/");
+
+  await page.getByRole("link", { name: "Join our waitlist" }).first().click();
+  await page.getByTestId("landing-waitlist-email").fill("buyer@example.com");
+  await page.getByTestId("landing-waitlist-submit").click();
+
+  await expect(page.getByTestId("landing-waitlist-success")).toContainText(
+    "You’re on the waitlist",
+  );
+});
+
 test.describe("player controls", () => {
   test("Back returns to the previous step and replays it", async ({ page }) => {
     await page.goto("/demo/northstar?step=1");
@@ -126,7 +141,7 @@ test.describe("player controls", () => {
     await page.getByRole("link", { name: /Close the demo/i }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole("heading", { name: /From event brief to decision-ready RFP/i }),
+      page.getByRole("heading", { name: /Evidence-grounded AI for every RFP/i }),
     ).toBeVisible();
   });
 });
