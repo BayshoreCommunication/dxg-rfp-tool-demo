@@ -59,45 +59,50 @@ const requirementRows = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-white">
+    <div data-testid="landing-root" className="min-h-dvh bg-white">
+      <a
+        href="#main-content"
+        className="sr-only z-[100] rounded-lg bg-white px-4 py-3 text-sm font-extrabold text-brand-deep shadow-lg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to main content
+      </a>
       <header className="border-b border-gray-border bg-white/95">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
-          <Link href="/" aria-label="RFPilot home">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:gap-5 sm:px-8">
+          <Link href="/" aria-label="RFPilot home" className="inline-flex min-h-11 items-center">
             <RfpilotWordmark />
           </Link>
-          <nav aria-label="Primary navigation" className="hidden items-center gap-7 md:flex">
-            <a href="#workflow" className="text-sm font-bold text-gray transition-colors hover:text-brand-deep">
-              How it works
-            </a>
-            <a href="#ai" className="text-sm font-bold text-gray transition-colors hover:text-brand-deep">
-              AI capabilities
-            </a>
-            <Link href="/demo/northstar" className="text-sm font-bold text-gray transition-colors hover:text-brand-deep">
-              Interactive demo
-            </Link>
-            <a href="#trust" className="text-sm font-bold text-gray transition-colors hover:text-brand-deep">
-              Trust
-            </a>
-          </nav>
           <div className="flex items-center gap-2">
             <a
               href="#waitlist"
-              className="inline-flex h-10 items-center rounded-xl border border-brand-deep px-4 text-sm font-extrabold text-brand-deep transition-colors hover:bg-brand-tint"
+              className="inline-flex h-11 items-center rounded-xl border border-brand-deep px-3 text-sm font-extrabold text-brand-deep transition-colors hover:bg-brand-tint sm:px-4"
             >
-              {WAITLIST_LABEL}
+              <span className="sm:hidden">Waitlist</span>
+              <span className="hidden sm:inline">{WAITLIST_LABEL}</span>
             </a>
           </div>
         </div>
       </header>
 
-      <main>
-        <section className="border-b border-gray-border bg-brand-tint">
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[0.86fr_1.14fr] lg:gap-12 lg:py-16">
+      <main id="main-content" tabIndex={-1}>
+        <section
+          data-testid="landing-hero"
+          className="relative isolate overflow-hidden border-b border-gray-border bg-white"
+        >
+          <Image
+            src="/landing/rfpilot-grid-shade.webp"
+            alt=""
+            fill
+            priority
+            sizes="1672px"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 object-none object-[20%_top] xl:object-cover xl:object-center"
+          />
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:py-16 xl:grid-cols-[0.86fr_1.14fr] xl:gap-12">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep">
                 RFPilot interactive demo
               </p>
-              <h1 className="mt-4 max-w-xl text-[42px] font-extrabold leading-[0.98] tracking-[-0.035em] text-navy sm:text-5xl lg:text-[54px]">
+              <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-[1] tracking-[-0.035em] text-navy min-[375px]:text-[42px] sm:text-5xl lg:text-[54px]">
                 Evidence-grounded AI for every RFP.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-gray sm:text-lg">
@@ -123,16 +128,16 @@ export default function LandingPage() {
                 </a>
               </div>
 
-              <p className="mt-4 flex items-center gap-1.5 text-sm text-gray-soft">
-                <ShieldCheck size={15} className="text-brand-deep" aria-hidden />
-                No sign-in. No setup. About 3 minutes.
-              </p>
             </div>
 
-            <div aria-label="Cited requirements preview" className="rounded-3xl border border-gray-border bg-white p-3 shadow-[0_28px_70px_-42px_rgba(0,75,112,0.55)] sm:p-4">
-              <div className="grid overflow-hidden rounded-2xl border border-gray-border lg:grid-cols-[1.08fr_0.92fr]">
+            <section
+              aria-label="Cited requirements preview"
+              data-testid="requirements-preview"
+              className="rounded-3xl border border-gray-border bg-white p-3 shadow-[0_28px_70px_-42px_rgba(0,75,112,0.55)] sm:p-4"
+            >
+              <div className="grid overflow-hidden rounded-2xl border border-gray-border md:grid-cols-[1.08fr_0.92fr]">
                 <div className="min-w-0 bg-white">
-                  <div className="flex h-14 items-center justify-between border-b border-gray-border px-4">
+                  <div className="flex min-h-14 items-center justify-between gap-3 border-b border-gray-border px-3 py-2 sm:px-4">
                     <div>
                       <p className="text-sm font-extrabold text-navy">Requirements</p>
                       <p className="text-[11px] text-gray-soft">Approved requirement set</p>
@@ -141,7 +146,7 @@ export default function LandingPage() {
                   </div>
                   <div className="divide-y divide-gray-border">
                     {requirementRows.map(([id, requirement, source, answer]) => (
-                      <div key={id} className="grid grid-cols-[32px_1fr_42px] gap-2 px-4 py-3 text-xs">
+                      <div key={id} className="grid grid-cols-[28px_minmax(0,1fr)_40px] gap-2 px-3 py-3 text-xs sm:grid-cols-[32px_minmax(0,1fr)_42px] sm:px-4">
                         <span className="font-extrabold text-gray-soft">{id}</span>
                         <div className="min-w-0">
                           <p className="font-semibold leading-5 text-navy">{requirement}</p>
@@ -157,7 +162,7 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <aside className="border-t border-gray-border bg-gray-panel p-5 lg:border-l lg:border-t-0">
+                <aside className="border-t border-gray-border bg-gray-panel p-4 sm:p-5 md:border-l md:border-t-0">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-extrabold text-navy">Source passage</p>
                     <span className="text-[11px] font-bold text-gray-soft">Page B-12</span>
@@ -178,6 +183,7 @@ export default function LandingPage() {
                     alt="Architectural sketch of a ballroom with dual projection screens"
                     width={480}
                     height={320}
+                    sizes="(min-width: 1280px) 280px, (min-width: 768px) 40vw, calc(100vw - 80px)"
                     className="mt-4 aspect-[3/2] w-full rounded-xl border border-gray-border bg-white object-cover"
                   />
                   <div className="mt-5 rounded-xl border border-gray-border bg-white p-3">
@@ -194,7 +200,7 @@ export default function LandingPage() {
                   </p>
                 </aside>
               </div>
-            </div>
+            </section>
           </div>
         </section>
 
@@ -222,7 +228,7 @@ export default function LandingPage() {
                       <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-muted text-brand-deep">
                         <Icon size={20} aria-hidden />
                       </span>
-                      <span className="text-xs font-extrabold tracking-[0.18em] text-gray-muted">
+                      <span className="text-xs font-extrabold tracking-[0.18em] text-gray-soft">
                         {item.label}
                       </span>
                     </div>
@@ -232,7 +238,7 @@ export default function LandingPage() {
                       <Link
                         href={`/demo/northstar?step=${VENDOR_COMPARISON_STEP}`}
                         data-testid="jump-to-comparison"
-                        className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-brand-deep hover:text-[#005882]"
+                        className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand-deep hover:text-[#005882]"
                       >
                         Explore vendor comparison <ArrowRight size={15} aria-hidden />
                       </Link>

@@ -19,57 +19,68 @@ test("completes the whole guided tour through the required interactions", async 
 
   // Step 1 — dashboard
   await expect(callout).toContainText("1 of 9");
-  await expect(callout).toContainText("See the work in one place");
+  await expect(callout).toContainText("Start from your proposal workspace");
   await expect(next).toBeDisabled();
   await page.getByTestId("create-proposal").click();
 
-  // Step 2 — sources
+  // Step 2 — conversational proposal creation
   await expect(callout).toContainText("2 of 9");
-  await expect(page.getByTestId("analyze-sources")).toBeDisabled();
+  await expect(callout).toContainText("Describe the event in your own words");
+  await expect(
+    page.getByRole("textbox", { name: "Describe your event or ask for help" }),
+  ).toHaveValue(/Northstar Leadership Summit/);
+  await page.getByTestId("assistant-send-brief").click();
+  await expect(page.getByRole("status")).toContainText("Proposal workspace prepared");
+
+  // Step 3 — grounded source extraction
+  await expect(callout).toContainText("3 of 9");
+  await expect(next).toBeDisabled();
   await page.getByTestId("use-sample-files").click();
   await expect(page.getByTestId("source-brief")).toBeVisible();
   await expect(page.getByTestId("source-addendum")).toBeVisible();
-  await expect(page.getByTestId("analyze-sources")).toBeEnabled();
-  await expect(callout).toContainText("Click Analyze sources");
-  await page.getByTestId("analyze-sources").click();
-
-  // Step 3 — cited requirements
-  await expect(callout).toContainText("3 of 9");
-  await expect(next).toBeDisabled();
-  await page.getByTestId("fact-citation-union-labor").click();
-  const citationDrawer = page.getByTestId("citation-drawer");
-  await expect(citationDrawer).toBeVisible();
-  await expect(citationDrawer).toContainText("02_Northstar_Venue_Production_Addendum.docx");
-  await expect(citationDrawer).toContainText("Union venue");
-  await page.keyboard.press("Escape");
-  await expect(citationDrawer).toBeHidden();
-  await expect(next).toBeEnabled();
-  await next.click();
+  const extract = page.getByTestId("extract-requirements");
+  await expect(extract).toBeEnabled();
+  await expect(callout).toContainText("Click Extract requirements");
+  await extract.click();
+  await expect(page.getByTestId("fact-union-labor")).toBeVisible();
 
   // Step 4 — clarification
   await expect(callout).toContainText("4 of 9");
-  await expect(page.getByTestId("breakout-recording-value")).toHaveText("Unresolved");
+  const optionalPricing = page.getByRole("radio", { name: /Request optional pricing/i });
+  await expect(optionalPricing).not.toBeChecked();
   await page.getByTestId("clarification-option-optional").click();
+  await expect(optionalPricing).toBeChecked();
   await expect(callout).toContainText("Click Apply answer");
   await page.getByTestId("clarification-apply").click();
-  await expect(page.getByTestId("clarification-confirmation")).toContainText(
-    "priced as an option",
+  await expect(page.getByTestId("clarification-apply")).toContainText("Answer applied");
+
+  // Step 5 — Generate Draft
+  await expect(callout).toContainText("5 of 9");
+  await expect(page.getByRole("progressbar", { name: "Proposal completeness" })).toHaveAttribute(
+    "aria-valuenow",
+    "86",
+  );
+  const generateDraft = page.getByTestId("review-final-proposal");
+  await expect(generateDraft).toContainText("Generate proposal draft");
+  await generateDraft.click();
+  await expect(generateDraft).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByTestId("draft-progress-card")).toContainText(
+    "Creating your proposal draft",
   );
 
-  // Step 5 — readiness
-  await expect(callout).toContainText("5 of 9");
-  await expect(page.getByTestId("readiness-confirmed")).toContainText("18");
-  await expect(page.getByTestId("readiness-assumptions")).toContainText("2");
-  await expect(page.getByTestId("readiness-open")).toContainText("1");
-  await expect(page.getByText("Nothing is published automatically.")).toBeVisible();
-  await page.getByTestId("review-final-proposal").click();
-
-  // Step 6 — publish
+  // Step 6 — review the generated artifact, then publish
   await expect(callout).toContainText("6 of 9");
+  await expect(page.getByTestId("generated-draft")).toBeVisible();
+  await expect(page.getByTestId("draft-section-overview")).toContainText("Event overview");
+  await expect(page.getByTestId("draft-section-requirements")).toContainText(
+    "Production requirements",
+  );
+  await page.getByTestId("review-generated-draft").click();
+  await expect(callout).toContainText("Click Publish proposal, then confirm");
   await page.getByTestId("publish-proposal").click();
   const publishModal = page.getByTestId("publish-modal");
   await expect(publishModal).toBeVisible();
-  await expect(publishModal).toContainText("does not select, rank, or award a vendor");
+  await expect(publishModal).toContainText("does not notify, rank, select, or award a vendor");
   await page.getByTestId("confirm-publish").click();
   await expect(publishModal).toBeHidden();
   await expect(page.getByText("Published and live", { exact: false }).first()).toBeVisible();
@@ -97,10 +108,8 @@ test("completes the whole guided tour through the required interactions", async 
   await expect(evidenceDrawer.getByTestId("evidence-lakeside")).toContainText(
     "No source passage stored",
   );
-  await page.keyboard.press("Escape");
+  await page.getByTestId("evidence-close-continue").click();
   await expect(evidenceDrawer).toBeHidden();
-  await expect(next).toBeEnabled();
-  await next.click();
 
   // Step 9 — advisory recommendation
   await expect(callout).toContainText("9 of 9");
@@ -111,7 +120,7 @@ test("completes the whole guided tour through the required interactions", async 
   // Finish
   const finish = page.getByTestId("finish-card");
   await expect(finish).toBeVisible();
-  await expect(finish).toContainText("Ready to make every RFP easier to build and defend?");
+  await expect(finish).toContainText("Your proposal workflow, from first prompt to decision");
   await expect(page.getByTestId("tour-finish-waitlist-email")).toBeVisible();
   await expect(page.getByTestId("tour-finish-waitlist-submit")).toHaveText(
     "Join our waitlist",

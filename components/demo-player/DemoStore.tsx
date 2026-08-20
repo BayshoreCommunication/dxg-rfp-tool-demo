@@ -69,6 +69,8 @@ const AUTO_ADVANCE_MS = 520;
 /** Deterministic source-ingest beats for step 2. */
 const INGEST_SCAN_MS = 320;
 const INGEST_READ_MS = 380;
+/** Short deterministic beat used by the simulated Generate Draft action. */
+const DRAFT_GENERATION_MS = 1200;
 
 export function DemoProvider({
   tour,
@@ -87,7 +89,11 @@ export function DemoProvider({
   const totalSteps = tour.steps.length;
 
   const initialStepIndex =
-    initialPosition.kind === "step" ? initialPosition.stepNumber - 1 : 0;
+    initialPosition.kind === "step"
+      ? initialPosition.stepNumber - 1
+      : initialPosition.kind === "finish"
+        ? totalSteps - 1
+        : 0;
   const initialPhase: PlayerPhase =
     initialPosition.kind === "welcome"
       ? "welcome"
@@ -167,17 +173,22 @@ export function DemoProvider({
   const goToStep = useCallback(
     (stepNumber: number) => {
       const clamped = Math.min(Math.max(stepNumber, 1), totalSteps);
+      const destinationState = sceneStateForStep(clamped);
+      if (clamped >= 5 && scene.clarificationChoiceId) {
+        destinationState.clarificationChoiceId = scene.clarificationChoiceId;
+        destinationState.clarificationApplied = true;
+      }
       clearAutoAdvance();
       setStepIndex(clamped - 1);
       setMaxVisited((current) => Math.max(current, clamped - 1));
       // Revisiting a step replays it: its scene returns to the state the step
       // assumes, and anything it or a later step had completed is cleared.
       setCompletedSteps((current) => current.filter((n) => n < clamped));
-      dispatchScene({ type: "hydrate", state: sceneStateForStep(clamped) });
+      dispatchScene({ type: "hydrate", state: destinationState });
       setPhase((current) => (current === "explore" ? "explore" : "touring"));
       syncUrl({ kind: "step", stepNumber: clamped });
     },
-    [syncUrl, totalSteps],
+    [scene.clarificationChoiceId, syncUrl, totalSteps],
   );
 
   const isCurrentStepComplete = completedSteps.includes(step.number);
@@ -259,19 +270,15 @@ export function DemoProvider({
 
   const completeInteraction = useCallback(
     (interactionId: string) => {
-      // In explore mode the scene still moves forward, but no callout follows
-      // along and nothing is recorded as tour progress.
-      const owner = tour.steps.find(
-        (candidate) => candidate.requiredInteraction === interactionId,
-      );
-
+      // Explore mode keeps the current scene in place, but remembers a
+      // matching interaction. If the viewer resumes the narration, Next is
+      // already unlocked instead of leaving them trapped behind a control
+      // they have completed and can no longer use.
       if (phase === "explore") {
-        if (owner && owner.number < totalSteps) {
-          const target = owner.number + 1;
-          setStepIndex(target - 1);
-          setMaxVisited((current) => Math.max(current, target - 1));
-          dispatchScene({ type: "hydrate", state: sceneStateForStep(target) });
-          syncUrl({ kind: "step", stepNumber: target });
+        if (interactionId === step.requiredInteraction) {
+          setCompletedSteps((current) =>
+            current.includes(step.number) ? current : [...current, step.number],
+          );
         }
         return;
       }
@@ -310,10 +317,8 @@ export function DemoProvider({
       goToStep,
       phase,
       step,
-      syncUrl,
       totalSteps,
       tour.id,
-      tour.steps,
       track,
     ],
   );
@@ -339,6 +344,15 @@ export function DemoProvider({
     }
     return undefined;
   }, [scene.ingestPhase]);
+
+  useEffect(() => {
+    if (scene.draftStatus !== "generating") return undefined;
+    const timer = setTimeout(
+      () => dispatchScene({ type: "complete-draft" }),
+      DRAFT_GENERATION_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [scene.draftStatus]);
 
   /* ---------------------------------------------------------------- */
   /* Step view telemetry                                               */

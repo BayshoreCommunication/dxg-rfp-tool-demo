@@ -14,6 +14,7 @@ export default function BrowserFrame() {
 
   return (
     <div
+      data-testid="browser-frame"
       className="z-20 shrink-0 border-b border-gray-border bg-gray-shell px-3 py-2 sm:px-4"
       aria-hidden
     >

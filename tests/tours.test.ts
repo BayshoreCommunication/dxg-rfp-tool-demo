@@ -20,6 +20,31 @@ describe("tour configuration", () => {
     const interactions = northstarTour.steps.map((step) => step.requiredInteraction);
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(interactions).size).toBe(interactions.length);
+    expect(interactions).toEqual([
+      "dashboard.create-proposal",
+      "sources.send-brief",
+      "requirements.extract",
+      "clarification.apply",
+      "readiness.generate-draft",
+      "publish.view-responses",
+      "responses.compare",
+      "comparison.inspect-citations",
+      "recommendation.finish",
+    ]);
+  });
+
+  it("preserves the simulated product routes used by demo and embed consumers", () => {
+    expect(northstarTour.steps.map((step) => step.browserPath)).toEqual([
+      "/proposals",
+      "/proposals/add-new-proposal",
+      "/proposals/nls-2026-rfp-01/assistant",
+      "/proposals/nls-2026-rfp-01/assistant",
+      "/proposals/nls-2026-rfp-01/assistant",
+      "/proposals/nls-2026-rfp-01/assistant",
+      "/vendor-responses/nls-2026-rfp-01",
+      "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/requirements",
+      "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/overview",
+    ]);
   });
 
   it("gives every step the copy the callout needs", () => {
@@ -41,14 +66,17 @@ describe("tour configuration", () => {
   });
 
   it("moves the anchor as the scene progresses on multi-part steps", () => {
-    const sources = northstarTour.steps[1]!;
-    expect(sources.anchor(initialSceneState)).toBe("sources-use-samples");
-    expect(sources.anchor({ ...initialSceneState, sourcesAdded: true })).toBe(
-      "sources-analyze",
+    const requirements = northstarTour.steps[2]!;
+    expect(requirements.anchor(initialSceneState)).toBe("sources-use-samples");
+    expect(requirements.anchor({ ...initialSceneState, sourcesAdded: true })).toBe(
+      "assistant-extract-requirements",
     );
 
     const publish = northstarTour.steps[5]!;
-    expect(publish.anchor(initialSceneState)).toBe("publish-button");
+    expect(publish.anchor(initialSceneState)).toBe("review-generated-draft");
+    expect(publish.anchor({ ...initialSceneState, draftReviewed: true })).toBe(
+      "publish-button",
+    );
     expect(publish.anchor({ ...initialSceneState, published: true })).toBe(
       "publish-view-responses",
     );
@@ -58,7 +86,7 @@ describe("tour configuration", () => {
     const manual = northstarTour.steps
       .filter((step) => step.advance === "manual")
       .map((step) => step.id);
-    expect(manual).toEqual(["requirements", "comparison"]);
+    expect(manual).toEqual(["comparison"]);
   });
 
   it("points the vendor-comparison shortcut at a real step", () => {

@@ -2,14 +2,15 @@ import { expect, test } from "@playwright/test";
 
 /** Runs only in the `mobile` Playwright project (see playwright.config.ts). */
 
-const stageScroller = "main div.demo-scrollbar.overflow-y-auto";
+const stageScroller = '[data-testid="product-scroll-region"]';
 
 const noHorizontalOverflow = async (page: import("@playwright/test").Page) => {
   const overflow = await page.evaluate((selector) => {
     const element = document.querySelector(selector) as HTMLElement | null;
-    return element ? element.scrollWidth - element.clientWidth : 0;
+    return element ? element.scrollWidth - element.clientWidth : null;
   }, stageScroller);
-  expect(overflow).toBeLessThanOrEqual(1);
+  expect(overflow, "product scroll region exists").not.toBeNull();
+  expect(overflow!).toBeLessThanOrEqual(1);
 };
 
 test("the callout becomes a bottom sheet and never covers its target", async ({ page }) => {

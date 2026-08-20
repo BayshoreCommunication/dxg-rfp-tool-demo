@@ -28,15 +28,22 @@ export default function PlayerControls() {
   } = useDemo();
 
   const touring = phase === "touring";
+  const modalPhase = phase === "welcome" || phase === "finish";
+  const controlsBlocked = modalPhase || isSurfaceOpen;
   const isLastStep = step.number === totalSteps;
-  const canGoNext = touring && isCurrentStepComplete && !isSurfaceOpen;
+  const canGoNext =
+    !isSurfaceOpen &&
+    (phase === "explore" || (touring && isCurrentStepComplete));
 
   return (
     <footer
-      className="z-20 shrink-0 border-t border-gray-border bg-white px-2 py-2 sm:px-4"
+      data-testid="player-controls"
+      className="z-20 shrink-0 border-t border-gray-border bg-white px-1 py-1.5 min-[360px]:px-2 sm:px-4"
       aria-label="Demo player controls"
+      aria-hidden={controlsBlocked || undefined}
+      inert={controlsBlocked || undefined}
     >
-      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 sm:gap-4">
+      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-1 min-[360px]:gap-2 sm:gap-4">
         <div className="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
           <p className="truncate text-xs font-extrabold text-navy sm:text-sm">
             {tour.subtitle}
@@ -46,28 +53,28 @@ export default function PlayerControls() {
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center justify-center gap-2">
+        <div className="flex shrink-0 items-center justify-center gap-1 min-[360px]:gap-2">
           <button
             type="button"
             onClick={back}
             disabled={step.number <= 1}
             aria-label="Previous step"
-            className="grid h-9 w-9 place-items-center rounded-xl border border-gray-border bg-white text-navy transition-colors hover:bg-gray-panel disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 place-items-center rounded-xl border border-gray-border bg-white text-navy transition-colors hover:bg-gray-panel disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft size={17} aria-hidden />
           </button>
 
           <div className="flex items-center gap-2">
             <p
-              className="min-w-[52px] text-center text-xs font-extrabold text-navy"
+              className="min-w-10 text-center text-xs font-extrabold text-navy min-[360px]:min-w-[52px]"
               aria-live="polite"
             >
               <span className="sr-only">Step </span>
               {step.number} of {totalSteps}
             </p>
-            <ol className="hidden items-center gap-1 md:flex" aria-label="Tour steps">
+            <ol className="hidden items-center xl:flex" aria-label="Tour steps">
               {tour.steps.map((item) => {
-                const reachable = isStepReachable(item.number);
+                const reachable = phase === "explore" || isStepReachable(item.number);
                 const current = item.number === step.number;
                 return (
                   <li key={item.id}>
@@ -79,14 +86,22 @@ export default function PlayerControls() {
                       aria-label={`Step ${item.number}: ${item.title}`}
                       title={`${item.number}. ${item.title}`}
                       className={cn(
-                        "h-2 rounded-full transition-all",
-                        current
-                          ? "w-6 bg-brand-deep"
-                          : reachable
-                            ? "w-2 bg-brand/40 hover:bg-brand"
-                            : "w-2 cursor-not-allowed bg-gray-border",
+                        "group grid h-11 w-11 place-items-center rounded-full",
+                        !reachable && "cursor-not-allowed",
                       )}
-                    />
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "block h-2 rounded-full transition-all",
+                          current
+                            ? "w-5 bg-brand-deep"
+                            : reachable
+                              ? "w-2 bg-brand/40 group-hover:bg-brand"
+                              : "w-2 bg-gray-border",
+                        )}
+                      />
+                    </button>
                   </li>
                 );
               })}
@@ -100,7 +115,7 @@ export default function PlayerControls() {
             data-testid="player-next"
             aria-label={isLastStep ? "Finish tour" : "Next step"}
             aria-describedby={!canGoNext && touring ? "player-next-hint" : undefined}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-deep px-3.5 text-xs font-extrabold text-white transition-colors hover:bg-[#005882] disabled:cursor-not-allowed disabled:bg-gray-border disabled:text-gray"
+            className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-deep px-2 text-xs font-extrabold text-white transition-colors hover:bg-[#005882] disabled:cursor-not-allowed disabled:bg-gray-border disabled:text-gray min-[360px]:px-3 sm:px-3.5"
           >
             {isLastStep ? "Finish" : "Next"}
             <ChevronRight size={16} aria-hidden />
@@ -118,26 +133,28 @@ export default function PlayerControls() {
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:flex-1 sm:justify-end">
+        <div className="ml-auto flex shrink-0 items-center gap-1 min-[360px]:gap-2 sm:flex-1 sm:justify-end">
           {phase === "explore" ? (
             <button
               type="button"
               onClick={resumeTour}
               data-testid="resume-tour"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand bg-brand-muted px-3 text-xs font-extrabold text-brand-deep transition-colors hover:bg-brand-tint"
+              aria-label="Resume tour"
+              className="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-xl border border-brand bg-brand-muted text-xs font-extrabold text-brand-deep transition-colors hover:bg-brand-tint sm:w-auto sm:px-3"
             >
               <Compass size={15} aria-hidden />
-              Resume tour
+              <span className="hidden sm:inline">Resume tour</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={enterExplore}
               data-testid="explore-mode"
-              className="hidden h-9 items-center gap-1.5 rounded-xl border border-gray-border bg-white px-3 text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel sm:inline-flex"
+              aria-label="Explore on my own"
+              className="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-xl border border-gray-border bg-white text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel sm:w-auto sm:px-3"
             >
               <Compass size={15} aria-hidden />
-              Explore
+              <span className="hidden sm:inline">Explore</span>
             </button>
           )}
 
@@ -147,7 +164,10 @@ export default function PlayerControls() {
             data-testid="player-restart"
             aria-label="Restart tour"
             title="Restart tour"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-gray-border bg-white px-3 text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel"
+            className={cn(
+              "inline-flex h-11 min-w-11 items-center gap-1.5 rounded-xl border border-gray-border bg-white px-3 text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel",
+              phase === "explore" && "max-sm:hidden",
+            )}
           >
             <RotateCcw size={15} aria-hidden />
             <span className="hidden sm:inline">Restart</span>
@@ -157,7 +177,7 @@ export default function PlayerControls() {
             <Link
               href="/"
               aria-label="Close the demo and return to the demo center"
-              className="grid h-9 w-9 place-items-center rounded-xl border border-gray-border bg-white text-gray transition-colors hover:bg-gray-panel"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-gray-border bg-white text-gray transition-colors hover:bg-gray-panel"
             >
               <X size={16} aria-hidden />
             </Link>

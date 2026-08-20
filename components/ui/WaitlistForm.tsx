@@ -90,7 +90,7 @@ export default function WaitlistForm({
               inputMode="email"
               placeholder="you@company.com"
               data-testid={`${source}-waitlist-email`}
-              className="h-12 w-full rounded-xl border border-gray-border bg-white pl-10 pr-4 text-sm font-semibold text-navy outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10"
+              className="h-12 w-full rounded-xl border border-gray-border bg-white pl-10 pr-4 text-base font-semibold text-navy outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10 sm:text-sm"
             />
           </div>
           <button

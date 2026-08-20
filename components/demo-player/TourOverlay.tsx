@@ -12,7 +12,9 @@ import { scrollAnchorIntoView, useAnchorRect, visibleAnchor } from "./useAnchorR
 const CALLOUT_WIDTH = 348;
 const GAP = 14;
 const MARGIN = 14;
+const SHEET_BOTTOM_INSET = 8;
 const MOBILE_BREAKPOINT = 768;
+const COMPACT_STAGE_HEIGHT = 480;
 
 type Placement = "top" | "bottom" | "left" | "right" | "sheet" | "docked";
 
@@ -105,13 +107,23 @@ export default function TourOverlay({
             ? current
             : { top: box.top, left: box.left, width: box.width, height: box.height },
         );
-        setIsNarrow(box.width < MOBILE_BREAKPOINT);
+        setIsNarrow(
+          box.width < MOBILE_BREAKPOINT || box.height < COMPACT_STAGE_HEIGHT,
+        );
       }
       frame = window.requestAnimationFrame(measure);
     };
     measure();
     return () => window.cancelAnimationFrame(frame);
   }, [active, stageRef]);
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!active || !stage) return;
+
+    stage.toggleAttribute("data-tour-compact", isNarrow);
+    return () => stage.removeAttribute("data-tour-compact");
+  }, [active, isNarrow, stageRef]);
 
   useLayoutEffect(() => {
     const element = calloutRef.current;
@@ -122,7 +134,7 @@ export default function TourOverlay({
     observer.observe(element);
     setCalloutHeight(element.offsetHeight || 210);
     return () => observer.disconnect();
-  }, [step.id, isSurfaceOpen, isCurrentStepComplete]);
+  }, [step.id, isSurfaceOpen, isCurrentStepComplete, readyAnchorKey]);
 
   // A scene can render after the step changes, and responsive scenes can carry
   // two copies of an anchor. Retry until the laid-out target is in the product
@@ -199,7 +211,8 @@ export default function TourOverlay({
   if (
     !active ||
     !stageBox ||
-    (!isSurfaceOpen && readyAnchorKey !== anchorKey && !embedHasInitialGeometry)
+    isSurfaceOpen ||
+    (readyAnchorKey !== anchorKey && !embedHasInitialGeometry)
   ) {
     return null;
   }
@@ -217,7 +230,7 @@ export default function TourOverlay({
     relativeAnchor !== null &&
     relativeAnchor.top + relativeAnchor.height > 0 &&
     relativeAnchor.top < stageBox.height;
-  const docked = isSurfaceOpen || !anchorIntersectsStage;
+  const docked = !anchorIntersectsStage;
   const sheet = isNarrow && !docked;
 
   const position =
@@ -232,10 +245,26 @@ export default function TourOverlay({
   const body = resolveStepText(step.body, scene, isCurrentStepComplete);
   const actionHint = resolveStepText(step.actionHint, scene, isCurrentStepComplete);
 
+  const defaultSheetMaxHeight = Math.max(96, Math.floor(stageBox.height * 0.42));
+  const collisionSafeSheetHeight = relativeAnchor
+    ? Math.floor(
+        stageBox.height -
+          SHEET_BOTTOM_INSET -
+          GAP -
+          (relativeAnchor.top + relativeAnchor.height),
+      )
+    : defaultSheetMaxHeight;
+  const sheetMaxHeight = Math.max(
+    96,
+    Math.min(defaultSheetMaxHeight, collisionSafeSheetHeight),
+  );
+
   const calloutStyle: React.CSSProperties =
     position !== null
       ? { top: position.top, left: position.left, width: CALLOUT_WIDTH }
-      : {};
+      : sheet
+        ? { maxHeight: `${sheetMaxHeight}px` }
+        : {};
 
   const transition = reducedMotion
     ? { duration: 0 }
@@ -282,15 +311,18 @@ export default function TourOverlay({
         aria-label={`Tour step ${step.number} of ${totalSteps}: ${step.title}`}
         data-testid="tour-callout"
         data-placement={sheet ? "sheet" : docked ? "docked" : position?.placement}
+        tabIndex={sheet ? 0 : undefined}
         initial={reducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reducedMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
         style={calloutStyle}
         className={cn(
-          "pointer-events-auto rounded-2xl border border-gray-border bg-white p-4 shadow-[0_18px_45px_-18px_rgba(34,38,40,0.45)]",
-          sheet || docked
-            ? "absolute inset-x-3 bottom-3 z-50 sm:inset-x-auto sm:left-4 sm:w-[348px]"
-            : "absolute z-50",
+          "demo-scrollbar pointer-events-auto max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl border border-gray-border bg-white p-4 shadow-[0_18px_45px_-18px_rgba(34,38,40,0.45)]",
+          sheet
+            ? "absolute inset-x-2 bottom-2 z-50"
+            : docked
+              ? "absolute inset-x-2 bottom-2 z-50 md:inset-x-auto md:bottom-3 md:left-4 md:w-[348px]"
+              : "absolute z-50",
         )}
       >
         <div className="flex items-center justify-between gap-3">
@@ -329,7 +361,7 @@ export default function TourOverlay({
           <button
             type="button"
             onClick={enterExplore}
-            className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-gray-soft underline underline-offset-2 hover:text-brand-deep"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-gray-soft underline underline-offset-2 hover:text-brand-deep"
           >
             <Compass size={13} aria-hidden />
             Explore on my own

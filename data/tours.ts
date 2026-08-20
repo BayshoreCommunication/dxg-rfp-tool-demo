@@ -93,14 +93,14 @@ export const northstarTour: Tour = {
   title: "Northstar Leadership Summit 2026",
   subtitle: "From event brief to decision-ready RFP",
   welcome: {
-    title: "Build a vendor-ready RFP in minutes",
-    body: "See how an event brief becomes cited requirements, a publishable proposal, and an evidence-backed vendor comparison.",
+    title: "Create a vendor-ready proposal with AI",
+    body: "Start with a plain-language event brief, add source files, answer only the questions that matter, and review a cited draft before anything is published.",
     primaryCta: "Start tour",
     secondaryCta: "Explore on my own",
   },
   finish: {
-    title: "Ready to make every RFP easier to build and defend?",
-    body: "You just walked a full RFPilot cycle: cited extraction, a resolved gap, a human-controlled publish, and an advisory vendor comparison backed by source passages.",
+    title: "Your proposal workflow, from first prompt to decision",
+    body: "You created a proposal in the same AI workspace planners use, generated a reviewable draft, published it with human control, and compared responses against cited evidence.",
     primaryCta: "Join our waitlist",
     secondaryCta: "Restart tour",
     tertiaryCta: "Explore the product demo",
@@ -110,12 +110,12 @@ export const northstarTour: Tour = {
       id: "dashboard",
       number: 1,
       scene: "dashboard",
-      navId: "dashboard",
-      browserPath: "/dashboard",
-      eyebrow: "Step 1 · Orientation",
-      title: "See the work in one place",
-      body: "Proposals, vendor responses, and open questions share one workspace. Northstar Leadership Summit 2026 is sitting in draft.",
-      actionHint: "Click Create proposal",
+      navId: "proposals",
+      browserPath: "/proposals",
+      eyebrow: "Step 1 · Proposals",
+      title: "Start from your proposal workspace",
+      body: "Search, filter, review, and share every proposal from one place. Start a new proposal when you are ready.",
+      actionHint: "Click New Proposal",
       requiredInteraction: "dashboard.create-proposal",
       anchor: () => "dashboard-create-proposal",
       placement: "auto",
@@ -126,17 +126,13 @@ export const northstarTour: Tour = {
       number: 2,
       scene: "sources",
       navId: "proposals",
-      browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 2 · Source material",
-      title: "Start with what you already have",
-      body: (state) =>
-        state.sourcesAdded
-          ? "Both files were scanned, parsed, and made available as sources. Send the prompt to turn them into requirements."
-          : "Notes, briefs, schedules, or venue documents. Add the two Northstar files and RFPilot scans, parses, and makes them available as sources.",
-      actionHint: (state) =>
-        state.sourcesAdded ? "Click Analyze sources" : "Click Use sample files",
-      requiredInteraction: "sources.analyze",
-      anchor: (state) => (state.sourcesAdded ? "sources-analyze" : "sources-use-samples"),
+      browserPath: "/proposals/add-new-proposal",
+      eyebrow: "Step 2 · New proposal",
+      title: "Describe the event in your own words",
+      body: "Proposal creation starts like a conversation. A realistic Northstar brief is prepared in the composer—send it to create the draft workspace.",
+      actionHint: "Send the event brief",
+      requiredInteraction: "sources.send-brief",
+      anchor: () => "assistant-send-brief",
       placement: "auto",
       advance: "auto",
     },
@@ -146,17 +142,25 @@ export const northstarTour: Tour = {
       scene: "requirements",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 3 · Cited extraction",
-      title: "Turn documents into cited requirements",
-      body: (_state, complete) =>
-        complete
-          ? "That is the whole rule: a requirement exists because a source says so. Close the evidence panel, then use Next when you are ready."
-          : "Every extracted fact carries a citation. Open the citation on Union venue conditions to read the passage it came from.",
-      actionHint: "Open the citation on Union venue conditions",
-      requiredInteraction: "requirements.open-citation",
-      anchor: () => "fact-citation-union-labor",
+      eyebrow: "Step 3 · Sources",
+      title: "Ground the conversation in real source files",
+      body: (state) =>
+        state.sourcesAdded
+          ? state.ingestPhase === "ready"
+            ? "The brief and venue addendum are scanned and ready. Extract their requirements into proposal context."
+            : "RFPilot is securely scanning and reading the attached sources."
+          : "The workspace keeps the conversation, proposal context, sources, and suggested next actions together. Add the two sample source files.",
+      actionHint: (state) =>
+        state.sourcesAdded
+          ? state.ingestPhase === "ready"
+            ? "Click Extract requirements"
+            : "Wait for the sources to finish"
+          : "Click Use sample files",
+      requiredInteraction: "requirements.extract",
+      anchor: (state) =>
+        state.sourcesAdded ? "assistant-extract-requirements" : "sources-use-samples",
       placement: "auto",
-      advance: "manual",
+      advance: "auto",
     },
     {
       id: "clarification",
@@ -164,8 +168,8 @@ export const northstarTour: Tour = {
       scene: "clarification",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 4 · Open questions",
-      title: "Resolve what the brief does not answer",
+      eyebrow: "Step 4 · Guided question",
+      title: "Answer only what the draft still needs",
       body: (state) =>
         state.clarificationChoiceId
           ? "Your answer rewrites the requirement and is recorded against the draft. Apply it to continue."
@@ -187,13 +191,17 @@ export const northstarTour: Tour = {
       number: 5,
       scene: "readiness",
       navId: "proposals",
-      browserPath: "/proposals/nls-2026-rfp-01/readiness",
-      eyebrow: "Step 5 · Readiness",
-      title: "Review readiness before anything goes live",
-      body: "Confirmed requirements, assumptions, and open items are counted separately, so you know exactly what a vendor will and will not see.",
-      actionHint: "Click Review final proposal",
-      requiredInteraction: "readiness.review",
-      anchor: () => "readiness-review",
+      browserPath: "/proposals/nls-2026-rfp-01/assistant",
+      eyebrow: "Step 5 · Generate draft",
+      title: "Turn captured context into a reviewable draft",
+      body: (state) =>
+        state.draftStatus === "generating"
+          ? "RFPilot is building cited sections from the latest confirmed answers and sources."
+          : "Review the captured details and completeness, then ask RFPilot to generate the proposal draft. It will not overwrite or publish anything automatically.",
+      actionHint: (state) =>
+        state.draftStatus === "generating" ? "Generating the draft" : "Click Generate proposal draft",
+      requiredInteraction: "readiness.generate-draft",
+      anchor: () => "proposal-generate-draft",
       placement: "auto",
       advance: "auto",
     },
@@ -202,19 +210,28 @@ export const northstarTour: Tour = {
       number: 6,
       scene: "publish",
       navId: "proposals",
-      browserPath: "/proposals/nls-2026-rfp-01/review",
-      eyebrow: "Step 6 · Human control",
-      title: "Publish with human control",
+      browserPath: "/proposals/nls-2026-rfp-01/assistant",
+      eyebrow: "Step 6 · Review and publish",
+      title: "Review the generated artifact before publishing",
       body: (state) =>
         state.published
           ? "Published and live. Vendors can submit, but nothing has been selected. Open the responses that came back."
-          : "RFPilot never publishes on its own. Publishing is an explicit, confirmed action, and it still does not select a vendor.",
+          : state.draftReviewed
+            ? "The draft is open for final review. Publishing remains a separate, explicit human action."
+            : "The proposal draft is ready with cited sections. Review and edit the generated artifact before moving to final publish controls.",
       actionHint: (state) =>
         state.published
           ? "Click View vendor responses"
-          : "Click Publish proposal, then confirm",
+          : state.draftReviewed
+            ? "Click Publish proposal, then confirm"
+            : "Click Review & edit draft",
       requiredInteraction: "publish.view-responses",
-      anchor: (state) => (state.published ? "publish-view-responses" : "publish-button"),
+      anchor: (state) =>
+        state.published
+          ? "publish-view-responses"
+          : state.draftReviewed
+            ? "publish-button"
+            : "review-generated-draft",
       placement: "auto",
       advance: "auto",
     },
@@ -226,7 +243,7 @@ export const northstarTour: Tour = {
       browserPath: "/vendor-responses/nls-2026-rfp-01",
       eyebrow: "Step 7 · Responses",
       title: "See normalized vendor responses",
-      body: "Three responses, one shape: version, received time, commercial total, how readable the sources are, and anything needing attention.",
+      body: "Published proposals collect every immutable vendor submission in one inbox, with source readiness and review status visible before comparison.",
       actionHint: "Click Compare 3 responses",
       requiredInteraction: "responses.compare",
       anchor: () => "responses-compare",
@@ -243,7 +260,7 @@ export const northstarTour: Tour = {
       title: "Compare requirements, terms, and risk",
       body: (_state, complete) =>
         complete
-          ? "Missing evidence reads as “not stated”, never as satisfied. Close the evidence panel, then use Next when you are ready."
+          ? "Citations reviewed. Missing evidence reads as “not stated”, never as satisfied. Use Next when you are ready."
           : "Backup streaming is an eligibility gate. Inspect its citations to see each vendor's cited passage — and what it means when there is none.",
       actionHint: "Click Inspect citations on the backup-stream row",
       requiredInteraction: "comparison.inspect-citations",

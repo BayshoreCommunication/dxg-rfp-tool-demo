@@ -95,6 +95,25 @@ h2 {
   background: rgba(86, 88, 89, 0.5);
 }
 
+/* The demo stage is a fixed canvas. `hidden` still permits programmatic
+   scrolling, which can move the whole product shell when an automated or
+   assistive interaction brings a nested target into view. */
+[data-testid="demo-stage"] {
+  overflow: clip;
+}
+
+/* Compact stages use a bottom sheet. The extra scroll range lets the
+   highlighted target clear it even on short, wide phone viewports. */
+[data-tour-compact] [data-tour-active="true"] {
+  scroll-padding-bottom: 18rem;
+}
+
+[data-tour-compact]
+  [data-tour-active="true"]
+  > [data-testid="product-scroll-content"] {
+  padding-bottom: 18rem;
+}
+
 /* Spotlight: a transparent hole punched through a dimmed page. The element is
    pointer-events:none so the control underneath stays clickable. */
 .demo-spotlight {
@@ -137,11 +156,9 @@ h2 {
 
 @keyframes demo-drawer-in {
   from {
-    opacity: 0;
     transform: translateX(16px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
@@ -154,5 +171,20 @@ h2 {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* A horizontal drawer transition can briefly place the panel outside a very
+   short landscape stage. Keep the slide on roomy canvases and use a contained
+   fade when vertical space is constrained. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+  .demo-drawer-panel {
+    animation: demo-drawer-in 180ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-height: 479px) {
+  .demo-drawer-panel {
+    animation: demo-fade-in 120ms ease-out;
   }
 }

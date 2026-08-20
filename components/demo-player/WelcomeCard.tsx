@@ -1,10 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Compass, Play } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { Compass, Play, X } from "lucide-react";
+import { useRef, useSyncExternalStore } from "react";
 
 import { RfpilotWordmark } from "@/components/ui/Logo";
+import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useDemo } from "./DemoStore";
 
 const subscribeToHydration = () => () => {};
@@ -18,20 +19,41 @@ export default function WelcomeCard() {
     clientSnapshot,
     serverSnapshot,
   );
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, hydrated, enterExplore);
 
   return (
-    <div className="absolute inset-0 z-50 grid place-items-center bg-navy/45 p-4 backdrop-blur-[2px]">
+    <div
+      data-testid="welcome-overlay"
+      className="absolute inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-navy/45 p-4 backdrop-blur-[2px]"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) enterExplore();
+      }}
+    >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-busy={!hydrated}
         aria-labelledby="demo-welcome-title"
         data-testid="welcome-card"
+        tabIndex={-1}
         initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
-        className="w-full max-w-lg rounded-3xl border border-gray-border bg-white p-6 text-center shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)] sm:p-8"
+        className="demo-scrollbar relative my-auto max-h-full w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-gray-border bg-white p-6 text-center shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)] sm:p-8"
       >
+        <button
+          type="button"
+          onClick={enterExplore}
+          disabled={!hydrated}
+          aria-label="Close welcome and explore the product"
+          data-testid="close-welcome"
+          className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-xl border border-gray-border bg-white text-gray transition-colors hover:bg-gray-panel disabled:cursor-wait disabled:opacity-60 sm:right-4 sm:top-4"
+        >
+          <X size={18} aria-hidden />
+        </button>
+
         <RfpilotWordmark className="justify-center" />
 
         <h1
