@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Compass } from "lucide-react";
 
 import SceneRouter from "@/components/scenes/SceneRouter";
+import { resolveStepText } from "@/data/tours";
 import BrowserFrame from "./BrowserFrame";
 import { useDemo } from "./DemoStore";
 import FinishCard from "./FinishCard";
@@ -26,6 +27,7 @@ export default function DemoPlayer() {
   const {
     phase,
     step,
+    scene,
     totalSteps,
     isCurrentStepComplete,
     isSurfaceOpen,
@@ -37,6 +39,14 @@ export default function DemoPlayer() {
   } = useDemo();
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const resumeBannerRef = useRef<HTMLButtonElement>(null);
+  const modalPhase = phase === "welcome" || phase === "finish";
+
+  useEffect(() => {
+    if (phase !== "explore") return undefined;
+    const focusTimer = window.setTimeout(() => resumeBannerRef.current?.focus(), 0);
+    return () => window.clearTimeout(focusTimer);
+  }, [phase]);
 
   // Arrow-key navigation, deliberately inert while typing or while a drawer or
   // modal owns the foreground (Escape belongs to those surfaces).
@@ -44,7 +54,7 @@ export default function DemoPlayer() {
     if (phase !== "touring") return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target) || isSurfaceOpen) return;
+      if (event.defaultPrevented || isTypingTarget(event.target) || isSurfaceOpen) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
 
       if (event.key === "ArrowRight") {
@@ -84,17 +94,32 @@ export default function DemoPlayer() {
         aria-label="RFPilot product demo"
         className="relative min-h-0 flex-1 overflow-hidden bg-white"
       >
-        <div className="h-full min-h-0">
+        {phase === "touring" ? (
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            Step {step.number} of {totalSteps}: {step.title}. {resolveStepText(
+              step.actionHint,
+              scene,
+              isCurrentStepComplete,
+            )}
+          </p>
+        ) : null}
+
+        <div
+          className="h-full min-h-0"
+          aria-hidden={modalPhase || undefined}
+          inert={modalPhase || undefined}
+        >
           <SceneRouter />
         </div>
 
         {phase === "explore" ? (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center p-3">
             <button
+              ref={resumeBannerRef}
               type="button"
               onClick={resumeTour}
               data-testid="resume-tour-banner"
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-brand bg-white px-4 py-2 text-xs font-extrabold text-brand-deep shadow-[0_10px_30px_-14px_rgba(34,38,40,0.5)] transition-colors hover:bg-brand-tint"
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-brand bg-white px-4 py-2 text-xs font-extrabold text-brand-deep shadow-[0_10px_30px_-14px_rgba(34,38,40,0.5)] transition-colors hover:bg-brand-tint"
             >
               <Compass size={14} aria-hidden />
               Exploring on your own · Resume tour

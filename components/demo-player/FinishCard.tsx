@@ -1,29 +1,62 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useRef } from "react";
 
 import { RfpilotWordmark } from "@/components/ui/Logo";
 import WaitlistForm from "@/components/ui/WaitlistForm";
+import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useDemo } from "./DemoStore";
 
 export default function FinishCard() {
-  const { tour, restart, enterExplore, trackCta, reducedMotion } = useDemo();
+  const { tour, restart, enterExplore, trackCta, embedded, reducedMotion } = useDemo();
+  const router = useRouter();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeFinish = useCallback(() => {
+    if (embedded) {
+      enterExplore();
+      return;
+    }
+    router.push("/");
+  }, [embedded, enterExplore, router]);
+  useFocusTrap(dialogRef, true, closeFinish);
 
   return (
-    <div className="absolute inset-0 z-50 grid place-items-center overflow-y-auto bg-navy/50 p-2 backdrop-blur-[2px] sm:p-4">
+    <div
+      data-testid="finish-overlay"
+      className="absolute inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-navy/50 p-2 backdrop-blur-[2px] sm:p-4"
+    >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="demo-finish-title"
         data-testid="finish-card"
+        tabIndex={-1}
         initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reducedMotion ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
-        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-gray-border bg-white text-left shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)]"
+        className="demo-scrollbar relative my-auto max-h-full w-full max-w-2xl overflow-y-auto overscroll-contain rounded-3xl border border-gray-border bg-white text-left shadow-[0_30px_80px_-30px_rgba(34,38,40,0.55)]"
       >
+        <button
+          type="button"
+          onClick={closeFinish}
+          aria-label={
+            embedded
+              ? "Close tour summary and explore the product"
+              : "Close the demo and return to the demo center"
+          }
+          title="Close"
+          data-testid="finish-close"
+          className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-xl border border-gray-border bg-white text-gray transition-colors hover:bg-gray-panel sm:right-5 sm:top-5"
+        >
+          <X size={18} aria-hidden />
+        </button>
+
         <div className="px-5 pb-5 pt-5 sm:px-8 sm:pb-7 sm:pt-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pr-12">
             <RfpilotWordmark />
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-muted px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-brand-deep sm:px-3 sm:text-[11px]">
               <CheckCircle2 size={14} strokeWidth={2.5} aria-hidden />
@@ -71,12 +104,12 @@ export default function FinishCard() {
           <p className="max-w-none text-[11px] leading-[1.55] text-gray-soft sm:max-w-[250px] sm:text-xs sm:leading-5">
             Sample data only. RFPilot supports your review—it never selects or awards a vendor.
           </p>
-          <div className="flex flex-nowrap items-center gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:w-auto sm:flex-nowrap sm:items-center">
             <button
               type="button"
               onClick={restart}
               data-testid="finish-restart"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-gray-border bg-white px-4 text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-gray-border bg-white px-4 text-xs font-extrabold text-navy transition-colors hover:bg-gray-panel sm:w-auto"
             >
               <RotateCcw size={14} aria-hidden />
               {tour.finish.secondaryCta}
@@ -88,7 +121,7 @@ export default function FinishCard() {
                 enterExplore();
               }}
               data-testid="finish-explore"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-navy px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#15191b]"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#15191b] sm:w-auto"
             >
               <span className="sm:hidden">Explore product</span>
               <span className="hidden sm:inline">{tour.finish.tertiaryCta}</span>

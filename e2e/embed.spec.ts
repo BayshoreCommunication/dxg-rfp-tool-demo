@@ -40,12 +40,28 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   await expect(demo.getByTestId("tour-callout")).toContainText("1 of 9");
   await demo.getByTestId("create-proposal").click();
   await expect(demo.getByTestId("tour-callout")).toContainText("2 of 9");
+  await expect(
+    demo.getByRole("textbox", { name: "Describe your event or ask for help" }),
+  ).toHaveValue(/Northstar Leadership Summit/);
+  await demo.getByTestId("assistant-send-brief").click();
+  await expect(demo.getByTestId("tour-callout")).toContainText("3 of 9");
 
   await expect
     .poll(async () =>
-      page.evaluate(() => (window.__demoMessages ?? []).map((m) => m.event.name)),
+      page.evaluate(() =>
+        (window.__demoMessages ?? []).map(
+          (message) => `${message.event.name}:${String(message.event.stepNumber ?? "")}`,
+        ),
+      ),
     )
-    .toEqual(expect.arrayContaining(["demo_started", "demo_step_viewed", "demo_step_interaction"]));
+    .toEqual(
+      expect.arrayContaining([
+        "demo_started:",
+        "demo_step_viewed:3",
+        "demo_step_interaction:1",
+        "demo_step_interaction:2",
+      ]),
+    );
 
   const messages = await page.evaluate(() => window.__demoMessages ?? []);
   for (const message of messages) {
@@ -55,8 +71,21 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
     expect(typeof message.timestamp).toBe("number");
   }
 
-  const stepViewed = messages.find((m) => m.event.name === "demo_step_viewed");
-  expect(stepViewed?.event).toMatchObject({ stepNumber: 1, stepId: "dashboard" });
+  const stepViewed = messages.filter((m) => m.event.name === "demo_step_viewed");
+  expect(stepViewed.map((message) => message.event)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ stepNumber: 1, stepId: "dashboard" }),
+      expect.objectContaining({ stepNumber: 2, stepId: "sources" }),
+      expect.objectContaining({ stepNumber: 3, stepId: "requirements" }),
+    ]),
+  );
+
+  const interactions = messages
+    .filter((message) => message.event.name === "demo_step_interaction")
+    .map((message) => message.event.interactionId);
+  expect(interactions).toEqual(
+    expect.arrayContaining(["dashboard.create-proposal", "sources.send-brief"]),
+  );
 
   // Restart and completion are reported too.
   await demo.getByTestId("player-restart").click();
@@ -75,4 +104,14 @@ test("the embed route drops the outer browser chrome", async ({ page }) => {
   // No "close the demo" escape hatch, since the host page owns that.
   await expect(page.getByRole("link", { name: /Close the demo/i })).toHaveCount(0);
   await expect(page.getByTestId("player-restart")).toBeVisible();
+});
+
+test("the embedded finish summary closes without leaving the host route", async ({ page }) => {
+  await page.goto("/embed/northstar?step=finish");
+
+  await page.getByTestId("finish-close").click();
+
+  await expect(page.getByTestId("finish-card")).toBeHidden();
+  await expect(page.getByTestId("resume-tour-banner")).toBeVisible();
+  await expect(page).toHaveURL(/\/embed\/northstar\?step=finish$/);
 });

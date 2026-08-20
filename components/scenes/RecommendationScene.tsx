@@ -24,7 +24,7 @@ const addressedCount = (vendorId: string) =>
   ).length;
 
 export default function RecommendationScene() {
-  const { completeInteraction } = useDemo();
+  const { phase, completeInteraction, finish } = useDemo();
   const leader = vendorById(recommendation.vendorId);
 
   return (
@@ -79,7 +79,7 @@ export default function RecommendationScene() {
           </div>
         </div>
 
-        <ul className="mt-4 grid gap-2.5 md:grid-cols-3">
+        <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {recommendation.reasons.map((reason) => (
             <li key={reason.id} className={cn(surface.block, "p-3.5")}>
               <p className="flex items-start gap-2 text-sm font-extrabold leading-5 text-navy">
@@ -105,7 +105,10 @@ export default function RecommendationScene() {
             type="button"
             data-demo-anchor="recommendation-finish"
             data-testid="finish-tour"
-            onClick={() => completeInteraction("recommendation.finish")}
+            onClick={() => {
+              if (phase === "explore") finish();
+              else completeInteraction("recommendation.finish");
+            }}
             className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-brand-deep px-4 text-sm font-extrabold text-white transition-colors hover:bg-[#005882]"
           >
             <Flag size={15} aria-hidden />

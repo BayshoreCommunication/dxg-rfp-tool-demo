@@ -9,6 +9,12 @@ const reduce = (state: SceneState, ...actions: Parameters<typeof sceneReducer>[1
   actions.reduce(sceneReducer, state);
 
 describe("sceneReducer", () => {
+  it("creates the proposal workspace when the event brief is sent", () => {
+    const state = sceneReducer(initialSceneState, { type: "request-analysis" });
+    expect(state.proposalCreated).toBe(true);
+    expect(state.analysisRequested).toBe(true);
+  });
+
   it("starts a deterministic ingest sequence when sample sources are added", () => {
     const state = sceneReducer(initialSceneState, { type: "add-sample-sources" });
     expect(state.sourcesAdded).toBe(true);
@@ -33,6 +39,33 @@ describe("sceneReducer", () => {
     expect(applied.clarificationApplied).toBe(true);
   });
 
+  it("extracts requirements only after attached sources are ready", () => {
+    const withoutSources = sceneReducer(initialSceneState, {
+      type: "extract-requirements",
+    });
+    expect(withoutSources).toBe(initialSceneState);
+
+    const scanning = sceneReducer(initialSceneState, { type: "add-sample-sources" });
+    expect(sceneReducer(scanning, { type: "extract-requirements" })).toBe(scanning);
+
+    const ready = sceneReducer(scanning, { type: "set-ingest-phase", phase: "ready" });
+    expect(
+      sceneReducer(ready, { type: "extract-requirements" }).requirementsExtracted,
+    ).toBe(true);
+  });
+
+  it("generates a draft before it can be reviewed", () => {
+    const generating = sceneReducer(initialSceneState, { type: "request-draft" });
+    expect(generating.readinessReviewed).toBe(true);
+    expect(generating.draftStatus).toBe("generating");
+    expect(sceneReducer(generating, { type: "review-draft" })).toBe(generating);
+
+    const complete = sceneReducer(generating, { type: "complete-draft" });
+    const reviewed = sceneReducer(complete, { type: "review-draft" });
+    expect(complete.draftStatus).toBe("complete");
+    expect(reviewed.draftReviewed).toBe(true);
+  });
+
   it("closes the publish dialog when publication is confirmed", () => {
     const state = reduce(
       initialSceneState,
@@ -49,6 +82,11 @@ describe("sceneReducer", () => {
       { type: "create-proposal" },
       { type: "add-sample-sources" },
       { type: "request-analysis" },
+      { type: "set-ingest-phase", phase: "ready" },
+      { type: "extract-requirements" },
+      { type: "request-draft" },
+      { type: "complete-draft" },
+      { type: "review-draft" },
       { type: "open-fact-citation", factId: "union-labor" },
       { type: "confirm-publish" },
     );
@@ -61,7 +99,10 @@ describe("sceneStateForStep", () => {
     const step8 = sceneStateForStep(8);
     expect(step8.sourcesAdded).toBe(true);
     expect(step8.ingestPhase).toBe("ready");
+    expect(step8.requirementsExtracted).toBe(true);
     expect(step8.clarificationApplied).toBe(true);
+    expect(step8.draftStatus).toBe("complete");
+    expect(step8.draftReviewed).toBe(true);
     expect(step8.published).toBe(true);
     expect(step8.comparisonRequested).toBe(true);
   });
@@ -84,8 +125,10 @@ describe("sceneStateForStep", () => {
       "proposalCreated",
       "sourcesAdded",
       "analysisRequested",
+      "requirementsExtracted",
       "clarificationApplied",
       "readinessReviewed",
+      "draftReviewed",
       "published",
       "comparisonRequested",
     ] as const;

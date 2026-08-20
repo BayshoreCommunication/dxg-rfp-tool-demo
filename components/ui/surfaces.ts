@@ -5,7 +5,7 @@
 export const surface = {
   chip: "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold",
   block: "rounded-2xl border border-gray-border bg-white p-4",
-  card: "rounded-3xl border border-gray-border bg-white p-5 shadow-[0_1px_2px_rgba(34,38,40,0.04)] sm:p-6",
+  card: "rounded-3xl border border-gray-border bg-white p-4 shadow-[0_1px_2px_rgba(34,38,40,0.04)] sm:p-5 lg:p-6",
   panel: "rounded-2xl border border-gray-border bg-gray-panel p-4",
   eyebrow: "text-xs font-extrabold uppercase tracking-wide text-brand-deep",
   sectionTitle: "text-lg font-extrabold text-navy sm:text-xl",
@@ -23,7 +23,7 @@ export const buttonVariants = {
 } as const;
 
 export const buttonSizes = {
-  sm: "h-9 px-3.5",
+  sm: "h-11 px-3.5",
   md: "h-11 px-4",
   lg: "h-12 px-5 text-base",
 } as const;

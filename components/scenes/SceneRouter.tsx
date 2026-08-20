@@ -38,6 +38,7 @@ export default function SceneRouter() {
         animate={{ opacity: 1 }}
         exit={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
         transition={{ duration: reducedMotion ? 0 : 0.16, ease: "easeOut" }}
+        data-testid={`scene-${step.scene}`}
         className="h-full min-h-0"
       >
         <Scene />

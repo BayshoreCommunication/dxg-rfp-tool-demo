@@ -9,6 +9,7 @@
 import type { VendorId } from "@/data/northstar";
 
 export type IngestPhase = "idle" | "scanning" | "reading" | "ready";
+export type DraftStatus = "idle" | "generating" | "complete";
 
 export type IntelligenceTab =
   | "overview"
@@ -37,13 +38,16 @@ export type SceneState = {
   ingestPhase: IngestPhase;
   analysisRequested: boolean;
   /** Step 3 */
+  requirementsExtracted: boolean;
   openFactCitationId: string | null;
   /** Step 4 */
   clarificationChoiceId: string | null;
   clarificationApplied: boolean;
   /** Step 5 */
   readinessReviewed: boolean;
+  draftStatus: DraftStatus;
   /** Step 6 */
+  draftReviewed: boolean;
   publishDialogOpen: boolean;
   published: boolean;
   /** Step 7 */
@@ -60,10 +64,13 @@ export const initialSceneState: SceneState = {
   sourcesAdded: false,
   ingestPhase: "idle",
   analysisRequested: false,
+  requirementsExtracted: false,
   openFactCitationId: null,
   clarificationChoiceId: null,
   clarificationApplied: false,
   readinessReviewed: false,
+  draftStatus: "idle",
+  draftReviewed: false,
   publishDialogOpen: false,
   published: false,
   comparisonRequested: false,
@@ -78,18 +85,63 @@ export const initialSceneState: SceneState = {
  * Landing on step 8 should not show an empty workspace waiting for six earlier
  * clicks, so each step declares the prerequisite state it assumes.
  */
-export const sceneStateForStep = (stepNumber: number): SceneState => ({
-  ...initialSceneState,
-  proposalCreated: stepNumber >= 2,
-  sourcesAdded: stepNumber >= 3,
-  ingestPhase: stepNumber >= 3 ? "ready" : "idle",
-  analysisRequested: stepNumber >= 3,
-  clarificationChoiceId: stepNumber >= 5 ? "optional" : null,
-  clarificationApplied: stepNumber >= 5,
-  readinessReviewed: stepNumber >= 6,
-  published: stepNumber >= 7,
-  comparisonRequested: stepNumber >= 8,
-});
+export const sceneStateForStep = (stepNumber: number): SceneState => {
+  const conversationReady: Partial<SceneState> = {
+    proposalCreated: true,
+    analysisRequested: true,
+  };
+  const sourcesReady: Partial<SceneState> = {
+    ...conversationReady,
+    sourcesAdded: true,
+    ingestPhase: "ready",
+    requirementsExtracted: true,
+  };
+  const questionReady: Partial<SceneState> = {
+    ...sourcesReady,
+    clarificationChoiceId: "optional",
+    clarificationApplied: true,
+  };
+
+  switch (stepNumber) {
+    case 1:
+    case 2:
+      return { ...initialSceneState };
+    case 3:
+      return { ...initialSceneState, ...conversationReady };
+    case 4:
+      return { ...initialSceneState, ...sourcesReady };
+    case 5:
+      return { ...initialSceneState, ...questionReady };
+    case 6:
+      return {
+        ...initialSceneState,
+        ...questionReady,
+        readinessReviewed: true,
+        draftStatus: "complete",
+      };
+    case 7:
+      return {
+        ...initialSceneState,
+        ...questionReady,
+        readinessReviewed: true,
+        draftStatus: "complete",
+        draftReviewed: true,
+        published: true,
+      };
+    case 8:
+    case 9:
+    default:
+      return {
+        ...initialSceneState,
+        ...questionReady,
+        readinessReviewed: true,
+        draftStatus: "complete",
+        draftReviewed: true,
+        published: true,
+        comparisonRequested: true,
+      };
+  }
+};
 
 export type SceneAction =
   | { type: "reset" }
@@ -98,11 +150,15 @@ export type SceneAction =
   | { type: "add-sample-sources" }
   | { type: "set-ingest-phase"; phase: IngestPhase }
   | { type: "request-analysis" }
+  | { type: "extract-requirements" }
   | { type: "open-fact-citation"; factId: string }
   | { type: "close-fact-citation" }
   | { type: "choose-clarification"; optionId: string }
   | { type: "apply-clarification" }
   | { type: "review-readiness" }
+  | { type: "request-draft" }
+  | { type: "complete-draft" }
+  | { type: "review-draft" }
   | { type: "open-publish-dialog" }
   | { type: "close-publish-dialog" }
   | { type: "confirm-publish" }
@@ -127,7 +183,11 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
     case "set-ingest-phase":
       return { ...state, ingestPhase: action.phase };
     case "request-analysis":
-      return { ...state, analysisRequested: true, ingestPhase: "ready" };
+      return { ...state, proposalCreated: true, analysisRequested: true };
+    case "extract-requirements":
+      return state.sourcesAdded && state.ingestPhase === "ready"
+        ? { ...state, requirementsExtracted: true }
+        : state;
     case "open-fact-citation":
       return { ...state, openFactCitationId: action.factId };
     case "close-fact-citation":
@@ -140,6 +200,14 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
         : state;
     case "review-readiness":
       return { ...state, readinessReviewed: true };
+    case "request-draft":
+      return { ...state, readinessReviewed: true, draftStatus: "generating" };
+    case "complete-draft":
+      return { ...state, draftStatus: "complete" };
+    case "review-draft":
+      return state.draftStatus === "complete"
+        ? { ...state, draftReviewed: true }
+        : state;
     case "open-publish-dialog":
       return { ...state, publishDialogOpen: true };
     case "close-publish-dialog":

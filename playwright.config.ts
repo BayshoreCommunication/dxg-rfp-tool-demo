@@ -23,12 +23,19 @@ export default defineConfig({
     {
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
-      testIgnore: /mobile\.spec\.ts/,
+      testIgnore: /(?:mobile|responsive)\.spec\.ts/,
     },
     {
       name: "mobile",
       use: { ...devices["Pixel 7"] },
       testMatch: /mobile\.spec\.ts/,
+    },
+    {
+      // Each describe block in responsive.spec.ts supplies its exact touch,
+      // mobile-emulation, DPR, and viewport profile.
+      name: "responsive",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /responsive\.spec\.ts/,
     },
   ],
   webServer: {

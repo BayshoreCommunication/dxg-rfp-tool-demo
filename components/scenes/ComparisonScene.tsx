@@ -1,6 +1,13 @@
 "use client";
 
-import { FileSearch, Quote, ShieldAlert, TriangleAlert, UserCheck } from "lucide-react";
+import {
+  ArrowRight,
+  FileSearch,
+  Quote,
+  ShieldAlert,
+  TriangleAlert,
+  UserCheck,
+} from "lucide-react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
@@ -70,8 +77,8 @@ function InspectButton({
       data-testid={testId}
       onClick={onOpen}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border border-gray-border bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-brand-deep transition-colors hover:border-brand hover:bg-brand-muted",
-        variant === "card" && "w-full justify-center py-2 text-xs",
+        "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-border bg-white px-3 py-2 text-[11px] font-extrabold text-brand-deep transition-colors hover:border-brand hover:bg-brand-muted",
+        variant === "card" && "w-full justify-center text-xs",
       )}
     >
       <FileSearch size={12} aria-hidden />
@@ -81,7 +88,7 @@ function InspectButton({
 }
 
 export default function ComparisonScene() {
-  const { scene, dispatchScene, completeInteraction } = useDemo();
+  const { scene, dispatchScene, completeInteraction, next } = useDemo();
 
   const tab = scene.intelligenceTab;
   const rows = requirementsForTab(tab);
@@ -95,6 +102,15 @@ export default function ComparisonScene() {
     if (requirementId === gatedRequirementId) {
       completeInteraction("comparison.inspect-citations");
     }
+  };
+
+  const closeEvidence = () => {
+    dispatchScene({ type: "close-evidence" });
+  };
+
+  const closeAndContinue = () => {
+    closeEvidence();
+    next();
   };
 
   const failingGate = comparisonRequirements
@@ -118,7 +134,11 @@ export default function ComparisonScene() {
       subtitle={`${northstarEvent.title} · comparison run 2 · ${vendorResponses.length} respondents`}
       headerAside={<StatusChip status="complete" label="Run complete" />}
     >
-      <nav aria-label="Comparison sections" className="overflow-x-auto">
+      <nav
+        aria-label="Comparison sections"
+        data-testid="comparison-tabs"
+        className="demo-scrollbar overflow-x-auto overscroll-x-contain"
+      >
         <ul className="flex min-w-max items-center gap-1 rounded-2xl border border-gray-border bg-white p-1">
           {intelligenceTabs.map((item) => (
             <li key={item}>
@@ -128,7 +148,7 @@ export default function ComparisonScene() {
                 aria-current={tab === item ? "page" : undefined}
                 data-testid={`intelligence-tab-${item}`}
                 className={cn(
-                  "rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors",
+                  "min-h-11 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors",
                   tab === item
                     ? "bg-navy text-white"
                     : "text-gray hover:bg-gray-panel hover:text-navy",
@@ -172,7 +192,7 @@ export default function ComparisonScene() {
           </div>
         </div>
 
-        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {comparisonRequirements
             .find((item) => item.id === gatedRequirementId)!
             .assessments.map((assessment) => (
@@ -208,7 +228,7 @@ export default function ComparisonScene() {
           <h2 id="overview-title" className={`mt-1.5 ${surface.sectionTitle}`}>
             What this comparison covers
           </h2>
-          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { label: "Requirements compared", value: String(comparisonRequirements.length) },
               { label: "Responses in run", value: String(vendorResponses.length) },
@@ -343,7 +363,10 @@ export default function ComparisonScene() {
           </div>
 
           {/* Desktop: matrix */}
-          <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-gray-border lg:block">
+          <div
+            data-testid="comparison-table"
+            className="demo-scrollbar mt-4 hidden overflow-x-auto rounded-2xl border border-gray-border xl:block"
+          >
             <table className="min-w-full border-separate border-spacing-0 text-left">
               <caption className="sr-only">
                 Requirement verdicts for each vendor response
@@ -433,7 +456,7 @@ export default function ComparisonScene() {
           </div>
 
           {/* Mobile: one card per requirement, vendors stacked inside */}
-          <ul className="mt-4 space-y-3 lg:hidden">
+          <ul data-testid="comparison-cards" className="mt-4 space-y-3 xl:hidden">
             {rows.map((requirement) => (
               <li key={requirement.id} className={cn(surface.block, "p-3.5")}>
                 <p className="text-sm font-extrabold leading-5 text-navy">
@@ -493,7 +516,25 @@ export default function ComparisonScene() {
         eyebrow="Source evidence"
         title={openRequirement?.title ?? "Requirement"}
         subtitle={openRequirement?.sourceLabel}
-        onClose={() => dispatchScene({ type: "close-evidence" })}
+        onClose={closeEvidence}
+        footer={
+          openRequirement?.id === gatedRequirementId ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs font-bold leading-5 text-gray-soft">
+                Evidence reviewed. Continue to the recommendation.
+              </p>
+              <button
+                type="button"
+                onClick={closeAndContinue}
+                data-testid="evidence-close-continue"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-deep px-4 text-sm font-extrabold text-white transition-colors hover:bg-[#005882] sm:w-auto"
+              >
+                Close &amp; continue to step 9
+                <ArrowRight size={15} aria-hidden />
+              </button>
+            </div>
+          ) : undefined
+        }
       >
         {openRequirement
           ? openRequirement.assessments.map((assessment) => {

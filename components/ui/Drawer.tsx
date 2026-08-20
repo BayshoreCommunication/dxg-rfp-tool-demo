@@ -16,6 +16,7 @@ export default function Drawer({
   subtitle,
   onClose,
   children,
+  footer,
   testId,
 }: {
   open: boolean;
@@ -24,6 +25,7 @@ export default function Drawer({
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
+  footer?: ReactNode;
   testId?: string;
 }) {
   const panelRef = useRef<HTMLElement>(null);
@@ -35,7 +37,7 @@ export default function Drawer({
   return (
     <div
       className="absolute inset-0 z-40 flex justify-end bg-navy/40"
-      onMouseDown={(event) => {
+      onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
@@ -47,11 +49,10 @@ export default function Drawer({
         tabIndex={-1}
         data-testid={testId}
         className={cn(
-          "demo-scrollbar h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl outline-none",
-          "motion-safe:animate-[demo-drawer-in_180ms_ease-out]",
+          "demo-drawer-panel flex h-full w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl outline-none",
         )}
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-gray-border bg-white p-5">
+        <header className="z-10 flex shrink-0 items-start justify-between gap-4 border-b border-gray-border bg-white p-4 sm:p-5">
           <div className="min-w-0">
             {eyebrow ? (
               <p className="text-xs font-extrabold uppercase tracking-wide text-brand-deep">
@@ -67,12 +68,24 @@ export default function Drawer({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gray-border text-gray transition-colors hover:bg-gray-panel"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-gray-border text-gray transition-colors hover:bg-gray-panel"
           >
             <X size={18} aria-hidden />
           </button>
         </header>
-        <div className="space-y-4 p-5">{children}</div>
+        <div
+          role="region"
+          aria-label={`${title} content`}
+          tabIndex={0}
+          className="demo-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"
+        >
+          {children}
+        </div>
+        {footer ? (
+          <div className="shrink-0 border-t border-gray-border bg-gray-panel/80 p-4 sm:p-5">
+            {footer}
+          </div>
+        ) : null}
       </aside>
     </div>
   );

@@ -28,7 +28,7 @@ export default function ResponsesScene() {
           data-demo-anchor="responses-compare"
           data-testid="compare-responses"
           onClick={compare}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-deep px-3.5 text-xs font-extrabold text-white transition-colors hover:bg-[#005882]"
+          className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-brand-deep px-3.5 text-xs font-extrabold text-white transition-colors hover:bg-[#005882]"
         >
           <GitCompare size={15} aria-hidden />
           Compare {vendorResponses.length} responses
@@ -47,7 +47,7 @@ export default function ResponsesScene() {
         </p>
       </section>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {vendorResponses.map((vendor) => (
           <article
             key={vendor.id}
