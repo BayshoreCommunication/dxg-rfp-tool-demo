@@ -3,6 +3,8 @@
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Globe,
   PencilLine,
@@ -36,19 +38,66 @@ const buildDraftSections = (
     {
       id: "overview",
       heading: "Event Overview",
+      shortDescription: "Identity & narrative",
+      editorHeading: "Event Overview & Narrative",
+      editorDescription: "These fields power the auto-generated narrative on the RFP cover page and set the tone for every section that follows.",
       text: `${northstarEvent.title} is a three-day hybrid leadership summit at ${northstarEvent.venue} for 450 in-person attendees and up to 300 virtual viewers.`,
+      fields: [
+        ["Event Name", northstarEvent.title, true],
+        ["Edition / Year", "2026", false],
+        ["Event summary / Narrative", "A three-day hybrid leadership summit for senior leaders, designed around keynote sessions, breakouts, and remote participation.", true],
+        ["Event Type", "Leadership summit", true],
+        ["Event Format", "Hybrid (In-Person + Virtual)", true],
+        ["Primary Audience", "C-Suite Executives; Senior Leadership / VPs", true],
+        ["Start Date", "09-14-2026", true],
+        ["End Date", "09-16-2026", true],
+        ["Total Attendance", "450", true],
+      ] as const,
       citations: evidence("Event brief · page 1"),
     },
     {
       id: "venue-schedule",
       heading: "Venue & Schedule",
+      shortDescription: "Dates, rooms, union",
+      editorHeading: "Venue and Overall Event Schedule",
+      editorDescription: "Venue details, union detection, and production timeline.",
       text: `${northstarEvent.venue} hosts the summit from September 14–16, 2026, with venue-controlled access, rigging, power, internet, and union labor windows.`,
+      fields: [
+        ["Venue Name", northstarEvent.venue, true],
+        ["State", "Illinois", true],
+        ["City", "Chicago", true],
+        ["Venue Type", "Convention hotel", true],
+        ["Venue Confirmed Status", "Confirmed", true],
+        ["Time Zone", "Central Time", true],
+        ["Union Status", "Yes — Union", true],
+        ["Load-In Date & Time", "09-13-2026 · 8:00 AM", true],
+        ["Rehearsal Date & Time", "09-13-2026 · 4:00 PM", false],
+        ["Show Start Date & Time", "09-14-2026 · 8:00 AM", true],
+        ["Show End Date & Time", "09-16-2026 · 4:30 PM", true],
+        ["Strike Date & Time", "09-16-2026 · 5:00 PM", true],
+      ] as const,
       citations: evidence("Venue addendum · page 1"),
     },
     {
       id: "rooms",
       heading: "Room Specifications",
+      shortDescription: "AV per room",
+      editorHeading: "Room Specifications & Schedule",
+      editorDescription: "One module per room — each room generates its own section in the RFP.",
       text: `The ballroom requires a four-camera production, redundant presentation playback, live captions, and a backup general-session stream path. ${recordingInstruction}`,
+      fields: [
+        ["Number of Event Rooms", "3", true],
+        ["Physical Room Name", "Grand Ballroom", true],
+        ["Function Name", "Opening keynote and general session", true],
+        ["# of Attendees", "450", true],
+        ["Stage Dimensions", "40ft × 20ft × 3ft", false],
+        ["Audio System Required?", "Yes", true],
+        ["LED Wall Required?", "Yes", true],
+        ["Cameras?", "Yes — four-camera production", false],
+        ["Video Recording?", recordingInstruction, false],
+        ["Lighting Requirements", "Stage wash; backlighting; audience lighting", true],
+        ["Show Crew Needed", "A1; V1; TD; L1; camera operators; showcaller", true],
+      ] as const,
       citations: sourcesAdded
         ? ["Event brief · page 3", "Venue addendum · page 3", "Confirmed answer"]
         : ["Confirmed in AI conversation", "Confirmed answer"],
@@ -56,19 +105,54 @@ const buildDraftSections = (
     {
       id: "creative",
       heading: "Content & Creative",
+      shortDescription: "Ownership matrix",
+      editorHeading: "Content & Creative",
+      editorDescription: "Graphics, presentations, video, and content ownership matrix.",
       text: "Vendors should describe show-flow support, presentation management, graphics playback, caption integration, and responsibilities for supplied content.",
+      fields: [
+        ["Content / Creative Services Needed?", "Yes — creative/content services from the AV vendor", true],
+        ["Presentation Management", "Vendor manages intake, formatting, version control, and playback", true],
+        ["Graphics Playback", "Lower thirds, holding slides, stings, and session graphics", false],
+        ["Video Content", "Client supplies masters; vendor validates playback and codecs", false],
+        ["Ownership Matrix", "Client approves content; vendor owns live-show execution", true],
+      ] as const,
       citations: evidence("Event brief · page 4"),
     },
     {
       id: "technical",
       heading: "Venue & Technical",
+      shortDescription: "Power, rigging, COI",
+      editorHeading: "Venue & Technical Infrastructure",
+      editorDescription: "Rigging, power, internet, COI, and venue access details — used to scope labor and logistics.",
       text: "All production labor follows union work rules. Venue internet, rigging labor, approved points, and show power must be ordered through the venue.",
+      fields: [
+        ["Venue AV Contact", "Morgan Chen · Venue Production Services", false],
+        ["In-House AV Company Name", "Venue Production Services", false],
+        ["Rigging Required?", "Yes", true],
+        ["Power Drops Required?", "Yes", true],
+        ["Wireless Internet Required?", "Yes", true],
+        ["COI Requirements", "Vendor must meet venue insurance minimums before load-in.", false],
+        ["Venue Access Requirements", "All crew check in at the loading dock security desk.", false],
+      ] as const,
       citations: evidence("Venue addendum · page 1"),
     },
     {
       id: "evaluation",
       heading: "Investment & Evaluation",
+      shortDescription: "Scoring & timeline",
+      editorHeading: "Investment & Evaluation",
+      editorDescription: "Investment tier, evaluation matrix, proposal format requirements, and procurement timeline.",
       text: "Responses must separate base scope, optional recording, labor assumptions, and exclusions so the team can evaluate the same commercial structure.",
+      fields: [
+        ["Estimated AV Budget Range", "Production · $50K–$100K", true],
+        ["Investment Flexibility", "Value-Engineering Welcome", false],
+        ["Proposal Format Requested", "Itemized gear; labor breakdown; all-in total; alternate option", true],
+        ["Weighted Evaluation Matrix", "Technical 35%; Crew 20%; Pricing 30%; Communication 15%", true],
+        ["Vendor Questions Due", "07-24-2026", true],
+        ["Proposal Submission Due", northstarEvent.responsesDueLabel, true],
+        ["Vendor Selection", "08-14-2026", true],
+        ["Competitive Bid?", "Yes", false],
+      ] as const,
       citations: sourcesAdded
         ? ["Confirmed answer", "Event brief · page 6"]
         : ["Confirmed answer"],
@@ -76,13 +160,37 @@ const buildDraftSections = (
     {
       id: "uploads",
       heading: "Uploads & Co-Vendors",
+      shortDescription: "Files & partners",
+      editorHeading: "Uploads & Co-Vendors",
+      editorDescription: "Reference files, brand assets, co-vendor coordination, and NDA settings.",
       text: "Supporting exhibits and named delivery partners can be attached here when they are useful; they are not required to start the proposal.",
+      fields: [
+        ["Brand Guide / Style Guide", "Northstar brand guide.pdf", false],
+        ["Event Logo Files", "Northstar logo package.zip", false],
+        ["Reference / Inspiration Materials", "Leadership summit references.pdf", false],
+        ["Venue Documents", "Venue & production addendum.pdf", false],
+        ["Co-Vendor Coordination", "In-house venue AV; event decorator; registration partner", false],
+        ["NDA Required Before Sharing RFP?", "No", true],
+      ] as const,
       citations: ["Planner review"],
     },
     {
       id: "contact-publish",
       heading: "Contact & Publish",
+      shortDescription: "Review and publish",
+      editorHeading: "Contact & Publish",
+      editorDescription: "Primary contact details for proposal delivery, vendor communications, and the RFPilot portal.",
       text: `The proposal owner reviews the final scope and contact details before publishing. Responses are due ${northstarEvent.responsesDueLabel}.`,
+      fields: [
+        ["First Name", "Avery", true],
+        ["Last Name", "Morgan", true],
+        ["Job Title", "Director of Events", true],
+        ["Organization (Display Name)", "Northstar Leadership Council", true],
+        ["Email Address", "avery@example.com", true],
+        ["Phone Number", "+1 312 555 0184", true],
+        ["Preferred Contact Method", "Email", false],
+        ["Anything Else to Share?", "Vendor invitations will be selected after publishing.", false],
+      ] as const,
       citations: evidence("Event brief · page 6"),
     },
   ];
@@ -188,6 +296,17 @@ export default function PublishScene() {
   const [editableDraft, setEditableDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(draftSections.map((section) => [section.id, section.text])),
   );
+  const [editableFields, setEditableFields] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      draftSections.flatMap((section) =>
+        section.fields.map(([label, value]) => [`${section.id}:${label}`, value]),
+      ),
+    ),
+  );
+  const activeReviewSection = draftSections[Math.max(scene.draftReviewStep - 1, 0)];
+  const canCompleteReview = [1, 2, 3, 4, 5, 6, 7].every((step) =>
+    scene.draftReviewCompletedSteps.includes(step),
+  );
 
   useEffect(() => {
     if (scene.draftReviewed) reviewHeadingRef.current?.focus();
@@ -229,7 +348,7 @@ export default function PublishScene() {
           aria-label="Generated proposal draft"
           className="min-h-[620px] min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
-          {!scene.draftReviewed ? (
+          {!scene.draftReviewed && scene.draftReviewStep === 0 ? (
             <div
               data-testid="generated-draft"
               className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_-18px_rgba(15,23,42,0.35)]"
@@ -261,7 +380,7 @@ export default function PublishScene() {
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs leading-5 text-slate-500">
-                      This sample uses the same eight Advanced production sections as the full product. Basic mode keeps the form lighter; both modes remain editable.
+                      This uses the same eight-section Advanced production structure as the real product. Video recording is configured inside Room Specifications.
                     </p>
                   </div>
                 </div>
@@ -305,7 +424,7 @@ export default function PublishScene() {
                   type="button"
                   data-demo-anchor="review-generated-draft"
                   data-testid="review-generated-draft"
-                  onClick={() => dispatchScene({ type: "review-draft" })}
+                  onClick={() => dispatchScene({ type: "start-draft-review" })}
                   className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#087f69] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#066b5a] sm:w-auto"
                 >
                   <PencilLine size={14} aria-hidden />
@@ -320,6 +439,191 @@ export default function PublishScene() {
                   Regenerate draft
                 </button>
               </footer>
+            </div>
+          ) : !scene.draftReviewed && activeReviewSection ? (
+            <div data-testid="draft-review-workflow" className="space-y-5">
+              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-5">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#087f69]">
+                    Review &amp; edit draft
+                  </p>
+                  <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
+                    Start simple. Add production detail when you need it.
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                    The full product keeps technical, creative, recording, vendor, and evaluation controls in eight sections. Changes save automatically, and publishing remains unavailable until final validation passes.
+                  </p>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#087f69]">
+                  Section {scene.draftReviewStep} of {draftSections.length}
+                </span>
+              </header>
+
+              <section aria-label="Proposal workflow controls" className="rounded-2xl border border-[#dce7ed] bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                  <div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.17em] text-[#0786cf]">Proposal builder</p>
+                    <p className="mt-1 text-lg font-extrabold text-slate-900">Start simple. Add production detail when you need it.</p>
+                  </div>
+                  <div role="group" aria-label="Proposal detail mode" className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+                    <button type="button" aria-pressed="false" className="min-h-11 rounded-lg px-4 text-sm font-bold text-slate-500">Basic mode</button>
+                    <button type="button" aria-pressed="true" className="min-h-11 rounded-lg bg-white px-4 text-sm font-bold text-[#0786cf] shadow-sm ring-1 ring-slate-200">Advanced production</button>
+                  </div>
+                </div>
+                <div className="mt-5">
+                  <div className="flex items-center justify-between gap-4 text-xs font-bold text-slate-600">
+                    <span>Proposal readiness</span>
+                    <span>{scene.draftReviewCompletedSteps.length} of 8 sections complete</span>
+                  </div>
+                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Proposal readiness progress" aria-valuemin={0} aria-valuemax={8} aria-valuenow={scene.draftReviewCompletedSteps.length}>
+                    <div className="h-full rounded-full bg-gradient-to-r from-[#2fc6f5] to-[#008ad2] transition-[width]" style={{ width: `${(scene.draftReviewCompletedSteps.length / 8) * 100}%` }} />
+                  </div>
+                </div>
+              </section>
+
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_250px]">
+                <nav aria-label="Draft review sections" className="rounded-2xl border border-slate-200 bg-slate-50 p-3 lg:order-2">
+                  <p className="px-2 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Workflow sections</p>
+                  <p className="px-2 pb-2 pt-1 text-[11px] text-slate-400">Select any section to review or edit.</p>
+                  <ol className="relative space-y-1 before:absolute before:bottom-6 before:left-[21px] before:top-6 before:w-px before:bg-slate-300">
+                    {draftSections.map((section, index) => {
+                      const stepNumber = index + 1;
+                      const active = stepNumber === scene.draftReviewStep;
+                      const complete = scene.draftReviewCompletedSteps.includes(stepNumber);
+                      return (
+                        <li key={section.id} className="relative">
+                          <button
+                            type="button"
+                            data-testid={`review-step-${section.id}`}
+                            aria-current={active ? "step" : undefined}
+                            onClick={() =>
+                              dispatchScene({ type: "set-draft-review-step", step: stepNumber })
+                            }
+                            className={`flex w-full items-start gap-3 rounded-xl border px-2.5 py-3 text-left transition-colors ${
+                              active
+                                ? "border-cyan-200 bg-white shadow-sm"
+                                : "border-transparent hover:bg-white"
+                            }`}
+                          >
+                            <span
+                              className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border text-xs font-bold shadow-sm ${
+                                active
+                                  ? "border-[#148bc5] bg-[#148bc5] text-white ring-4 ring-cyan-100"
+                                  : complete
+                                    ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                                    : "border-slate-300 bg-white text-slate-500"
+                              }`}
+                            >
+                              {complete ? <Check size={14} aria-hidden /> : stepNumber}
+                            </span>
+                            <span className="min-w-0 pt-0.5">
+                              <span className={`block text-sm font-semibold ${active ? "text-slate-900" : "text-slate-600"}`}>
+                                {section.heading}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] leading-4 text-slate-400">
+                                {section.shortDescription}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </nav>
+
+                <section
+                  data-testid={`active-review-section-${activeReviewSection.id}`}
+                  aria-labelledby="active-review-section-title"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:order-1"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#087f69]">
+                        Section {scene.draftReviewStep}
+                      </p>
+                      <h3 id="active-review-section-title" className="mt-1 text-xl font-extrabold text-slate-900">
+                        {activeReviewSection.editorHeading}
+                      </h3>
+                      <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">{activeReviewSection.editorDescription}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    {activeReviewSection.fields.map(([label, initialValue, required], fieldIndex) => {
+                      const fieldKey = `${activeReviewSection.id}:${label}`;
+                      const fieldId = `review-field-${activeReviewSection.id}-${fieldIndex}`;
+                      const suggestionOpen = aiSuggestionSection === fieldKey;
+                      const longField = initialValue.length > 90;
+                      return (
+                        <div key={label} className={longField ? "sm:col-span-2" : ""}>
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <label htmlFor={fieldId} className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+                              {label} {required ? <span className="text-rose-600">*</span> : <span className="font-medium normal-case tracking-normal text-slate-400">(optional)</span>}
+                            </label>
+                            <button type="button" onClick={() => setAiSuggestionSection(fieldKey)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#0786cf] px-2.5 text-[10px] font-bold text-[#0786cf] hover:bg-cyan-50">
+                              <Sparkles size={11} aria-hidden /> Ask AI
+                            </button>
+                          </span>
+                          {longField ? (
+                            <textarea id={fieldId} rows={3} value={editableFields[fieldKey] ?? initialValue} onChange={(event) => setEditableFields((current) => ({ ...current, [fieldKey]: event.target.value }))} className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-3 py-2.5 text-sm leading-6 text-slate-700 outline-none focus:border-[#0786cf] focus:ring-4 focus:ring-cyan-100" />
+                          ) : (
+                            <input id={fieldId} data-allow-visual-clipping="true" value={editableFields[fieldKey] ?? initialValue} onChange={(event) => setEditableFields((current) => ({ ...current, [fieldKey]: event.target.value }))} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-700 outline-none focus:border-[#0786cf] focus:ring-4 focus:ring-cyan-100" />
+                          )}
+                          {suggestionOpen ? <p role="status" className="mt-2 rounded-lg bg-cyan-50 px-3 py-2 text-[11px] leading-4 text-slate-600">AI suggestion ready for review. It will not replace this field unless you choose to apply it.</p> : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Evidence and confirmations</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {activeReviewSection.citations.map((citation) => (
+                        <span key={citation} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] text-slate-600">
+                          <Check size={10} className="text-emerald-600" aria-hidden /> {citation}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                    <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-testid="review-previous-section"
+                      disabled={scene.draftReviewStep === 1}
+                      onClick={() => dispatchScene({ type: "back-draft-review" })}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft size={15} aria-hidden /> Previous section
+                    </button>
+                    <button type="button" className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700">Save draft</button>
+                    </div>
+                    {scene.draftReviewStep < draftSections.length ? (
+                      <button
+                        type="button"
+                        data-demo-anchor="proposal-review-next"
+                        data-testid="review-next-section"
+                        onClick={() => dispatchScene({ type: "advance-draft-review" })}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#087f69] px-5 text-sm font-bold text-white shadow-sm hover:bg-[#066b5a]"
+                      >
+                        Save &amp; continue <ChevronRight size={15} aria-hidden />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        data-demo-anchor="proposal-complete-review"
+                        data-testid="complete-draft-review"
+                        disabled={!canCompleteReview}
+                        onClick={() => dispatchScene({ type: "review-draft" })}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#087f69] px-5 text-sm font-bold text-white shadow-sm hover:bg-[#066b5a] disabled:cursor-not-allowed disabled:bg-slate-300"
+                      >
+                        <Check size={15} aria-hidden /> {canCompleteReview ? "Complete review" : "Review remaining sections"}
+                      </button>
+                    )}
+                  </footer>
+                </section>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">

@@ -128,6 +128,12 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
 
   expect(await pressUntilFocused("review-generated-draft")).toBe(true);
   await page.keyboard.press("Enter");
+  for (let section = 1; section < 8; section += 1) {
+    expect(await pressUntilFocused("review-next-section")).toBe(true);
+    await page.keyboard.press("Enter");
+  }
+  expect(await pressUntilFocused("complete-draft-review")).toBe(true);
+  await page.keyboard.press("Enter");
   expect(await pressUntilFocused("publish-proposal")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("publish-modal")).toBeVisible();

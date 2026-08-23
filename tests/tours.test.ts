@@ -80,6 +80,12 @@ describe("tour configuration", () => {
 
     const publish = northstarTour.steps[5]!;
     expect(publish.anchor(initialSceneState)).toBe("review-generated-draft");
+    expect(publish.anchor({ ...initialSceneState, draftReviewStep: 1 })).toBe(
+      "proposal-review-next",
+    );
+    expect(publish.anchor({ ...initialSceneState, draftReviewStep: 8 })).toBe(
+      "proposal-complete-review",
+    );
     expect(publish.anchor({ ...initialSceneState, draftReviewed: true })).toBe(
       "publish-button",
     );

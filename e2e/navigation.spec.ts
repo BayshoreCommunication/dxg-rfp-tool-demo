@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const completeDraftReview = async (page: Page) => {
+  await page.getByTestId("review-generated-draft").click();
+  for (let section = 1; section < 8; section += 1) {
+    await page.getByTestId("review-next-section").click();
+  }
+  await page.getByTestId("complete-draft-review").click();
+};
 
 test.describe("deep links", () => {
   test("positions a deep-linked target in view before showing its callout", async ({ page }) => {
@@ -92,7 +100,7 @@ test.describe("player controls", () => {
 
   test("Restart returns to step 1 with a clean scene", async ({ page }) => {
     await page.goto("/demo/northstar?step=6");
-    await page.getByTestId("review-generated-draft").click();
+    await completeDraftReview(page);
     await page.getByTestId("publish-proposal").click();
     await page.getByTestId("confirm-publish").click();
     await expect(page.getByTestId("view-vendor-responses")).toBeVisible();
@@ -246,7 +254,7 @@ test.describe("drawers and modals", () => {
 
   test("the publish confirmation can be cancelled without publishing", async ({ page }) => {
     await page.goto("/demo/northstar?step=6");
-    await page.getByTestId("review-generated-draft").click();
+    await completeDraftReview(page);
     await page.getByTestId("publish-proposal").click();
     await expect(page.getByTestId("publish-modal")).toBeVisible();
 

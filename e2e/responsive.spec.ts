@@ -519,6 +519,24 @@ for (const viewport of viewports) {
               page,
               route,
               stepNumber,
+              "proposal-review-next",
+              "draft review started",
+            );
+            for (let section = 1; section < 8; section += 1) {
+              await activate(page.getByTestId("review-next-section"));
+            }
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "proposal-complete-review",
+              "final draft section",
+            );
+            await activate(page.getByTestId("complete-draft-review"));
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
               "publish-button",
               "draft reviewed",
             );
@@ -615,6 +633,10 @@ for (const viewport of viewports) {
 
       await page.goto("/demo/northstar?step=6");
       await activate(page.getByTestId("review-generated-draft"));
+      for (let section = 1; section < 8; section += 1) {
+        await activate(page.getByTestId("review-next-section"));
+      }
+      await activate(page.getByTestId("complete-draft-review"));
       await activate(page.getByTestId("publish-proposal"));
       const publishModal = page.getByTestId("publish-modal");
       await expect(publishModal).toBeVisible();

@@ -221,26 +221,36 @@ export const northstarTour: Tour = {
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
       eyebrow: "Step 6 · Review the Draft / Publish",
-      title: "Review the eight-section builder before publishing",
+      title: "Review the real eight-section proposal builder",
       body: (state) =>
         state.published
           ? "Published and live. Vendors can submit, but nothing has been selected. Open the responses that came back."
           : state.draftReviewed
             ? "The draft is open for final review. Publishing remains a separate, explicit human action."
-            : "The proposal draft now follows the real eight-section Advanced production builder. Review its fields and per-field AI controls before final validation.",
+            : state.draftReviewStep > 0
+              ? `Review section ${state.draftReviewStep} of 8. Save each section and continue; publishing stays locked until the final review is complete.`
+              : "Open the proposal review, then work through the same eight sections and per-field AI controls shown in the real product.",
       actionHint: (state) =>
         state.published
           ? "Click View vendor responses"
           : state.draftReviewed
             ? "Click Publish proposal, then confirm"
-            : "Click Review & edit draft",
+            : state.draftReviewStep === 8
+              ? "Click Complete review"
+              : state.draftReviewStep > 0
+                ? "Click Save & continue"
+                : "Click Review & edit draft",
       requiredInteraction: "publish.view-responses",
       anchor: (state) =>
         state.published
           ? "publish-view-responses"
           : state.draftReviewed
             ? "publish-button"
-            : "review-generated-draft",
+            : state.draftReviewStep === 8
+              ? "proposal-complete-review"
+              : state.draftReviewStep > 0
+                ? "proposal-review-next"
+                : "review-generated-draft",
       placement: "auto",
       advance: "auto",
     },

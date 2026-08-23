@@ -73,6 +73,12 @@ test("completes the whole guided tour through the required interactions", async 
     "Room Specifications",
   );
   await page.getByTestId("review-generated-draft").click();
+  await expect(page.getByTestId("active-review-section-overview")).toBeVisible();
+  for (let section = 1; section < 8; section += 1) {
+    await page.getByTestId("review-next-section").click();
+  }
+  await expect(page.getByTestId("active-review-section-contact-publish")).toBeVisible();
+  await page.getByTestId("complete-draft-review").click();
   await expect(callout).toContainText("Click Publish proposal, then confirm");
   await page.getByTestId("publish-proposal").click();
   const publishModal = page.getByTestId("publish-modal");

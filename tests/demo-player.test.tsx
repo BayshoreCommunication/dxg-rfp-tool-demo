@@ -66,6 +66,16 @@ const expectStep = async (stepNumber: number) => {
   );
 };
 
+const completeDraftReview = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByTestId("review-generated-draft"));
+  expect(screen.getByTestId("draft-review-workflow")).toBeInTheDocument();
+  expect(screen.queryByTestId("publish-proposal")).not.toBeInTheDocument();
+  for (let section = 1; section < 8; section += 1) {
+    await user.click(screen.getByTestId("review-next-section"));
+  }
+  await user.click(screen.getByTestId("complete-draft-review"));
+};
+
 describe("welcome screen", () => {
   it("offers Start tour and Explore on my own, and starts on step 1", async () => {
     const { user, emit } = renderPlayer();
@@ -236,7 +246,7 @@ describe("scene continuity", () => {
     expect(screen.queryByTestId("view-vendor-responses")).not.toBeInTheDocument();
     expect(screen.queryByTestId("publish-proposal")).not.toBeInTheDocument();
 
-    await user.click(screen.getByTestId("review-generated-draft"));
+    await completeDraftReview(user);
     expect(screen.getByTestId("publish-proposal")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("publish-proposal"));
@@ -253,6 +263,31 @@ describe("scene continuity", () => {
 
     await user.click(screen.getByTestId("view-vendor-responses"));
     await expectStep(7);
+  });
+
+  it("matches the real eight-section editor and keeps publish gated", async () => {
+    const { user } = renderPlayer({ kind: "step", stepNumber: 6 });
+
+    await user.click(screen.getByTestId("review-generated-draft"));
+    for (const section of [
+      "overview",
+      "venue-schedule",
+      "rooms",
+      "creative",
+      "technical",
+      "evaluation",
+      "uploads",
+      "contact-publish",
+    ]) {
+      expect(screen.getByTestId(`review-step-${section}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId("review-step-recording")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Event Overview & Narrative" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Event Name/i)).toHaveValue("Northstar Leadership Summit 2026");
+
+    await user.click(screen.getByTestId("review-step-contact-publish"));
+    expect(screen.getByTestId("complete-draft-review")).toBeDisabled();
+    expect(screen.queryByTestId("publish-proposal")).not.toBeInTheDocument();
   });
 
   it("hydrates a deep link with the state its scene assumes", async () => {
@@ -282,7 +317,7 @@ describe("restart and finish", () => {
     const { user, emit } = renderPlayer({ kind: "step", stepNumber: 6 });
 
     await expectStep(6);
-    await user.click(screen.getByTestId("review-generated-draft"));
+    await completeDraftReview(user);
     await user.click(screen.getByTestId("publish-proposal"));
     await user.click(screen.getByTestId("confirm-publish"));
     expect(screen.getByTestId("view-vendor-responses")).toBeInTheDocument();

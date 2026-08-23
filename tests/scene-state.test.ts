@@ -61,9 +61,29 @@ describe("sceneReducer", () => {
     expect(sceneReducer(generating, { type: "review-draft" })).toBe(generating);
 
     const complete = sceneReducer(generating, { type: "complete-draft" });
-    const reviewed = sceneReducer(complete, { type: "review-draft" });
+    const started = sceneReducer(complete, { type: "start-draft-review" });
+    const atFinalSection = Array.from({ length: 7 }).reduce<SceneState>(
+      (state) => sceneReducer(state, { type: "advance-draft-review" }),
+      started,
+    );
+    const reviewed = sceneReducer(atFinalSection, { type: "review-draft" });
     expect(complete.draftStatus).toBe("complete");
+    expect(started.draftReviewStep).toBe(1);
+    expect(atFinalSection.draftReviewStep).toBe(8);
     expect(reviewed.draftReviewed).toBe(true);
+  });
+
+  it("does not allow jumping to the final section to bypass review completion", () => {
+    const complete = reduce(
+      initialSceneState,
+      { type: "request-draft" },
+      { type: "complete-draft" },
+      { type: "start-draft-review" },
+      { type: "set-draft-review-step", step: 8 },
+    );
+
+    expect(complete.draftReviewStep).toBe(8);
+    expect(sceneReducer(complete, { type: "review-draft" })).toBe(complete);
   });
 
   it("closes the publish dialog when publication is confirmed", () => {

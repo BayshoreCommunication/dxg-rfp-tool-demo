@@ -47,6 +47,8 @@ export type SceneState = {
   readinessReviewed: boolean;
   draftStatus: DraftStatus;
   /** Step 6 */
+  draftReviewStep: number;
+  draftReviewCompletedSteps: number[];
   draftReviewed: boolean;
   publishDialogOpen: boolean;
   published: boolean;
@@ -70,6 +72,8 @@ export const initialSceneState: SceneState = {
   clarificationApplied: false,
   readinessReviewed: false,
   draftStatus: "idle",
+  draftReviewStep: 0,
+  draftReviewCompletedSteps: [],
   draftReviewed: false,
   publishDialogOpen: false,
   published: false,
@@ -128,6 +132,8 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         ...evidenceBackedQuestionReady,
         readinessReviewed: true,
         draftStatus: "complete",
+        draftReviewStep: 8,
+        draftReviewCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
         draftReviewed: true,
         published: true,
       };
@@ -139,6 +145,8 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         ...evidenceBackedQuestionReady,
         readinessReviewed: true,
         draftStatus: "complete",
+        draftReviewStep: 8,
+        draftReviewCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
         draftReviewed: true,
         published: true,
         comparisonRequested: true,
@@ -162,6 +170,10 @@ export type SceneAction =
   | { type: "review-readiness" }
   | { type: "request-draft" }
   | { type: "complete-draft" }
+  | { type: "start-draft-review" }
+  | { type: "advance-draft-review" }
+  | { type: "back-draft-review" }
+  | { type: "set-draft-review-step"; step: number }
   | { type: "review-draft" }
   | { type: "open-publish-dialog" }
   | { type: "close-publish-dialog" }
@@ -210,12 +222,44 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
       return { ...state, readinessReviewed: true, draftStatus: "generating" };
     case "complete-draft":
       return { ...state, draftStatus: "complete" };
+    case "start-draft-review":
+      return state.draftStatus === "complete" && state.draftReviewStep === 0
+        ? { ...state, draftReviewStep: 1 }
+        : state;
+    case "advance-draft-review":
+      return state.draftReviewStep >= 1 && state.draftReviewStep < 8
+        ? {
+            ...state,
+            draftReviewStep: state.draftReviewStep + 1,
+            draftReviewCompletedSteps: Array.from(
+              new Set([...state.draftReviewCompletedSteps, state.draftReviewStep]),
+            ).sort((a, b) => a - b),
+          }
+        : state;
+    case "back-draft-review":
+      return state.draftReviewStep > 1 && !state.draftReviewed
+        ? { ...state, draftReviewStep: state.draftReviewStep - 1 }
+        : state;
+    case "set-draft-review-step": {
+      const step = Math.min(Math.max(action.step, 1), 8);
+      return state.draftReviewStep > 0 && !state.draftReviewed
+        ? { ...state, draftReviewStep: step }
+        : state;
+    }
     case "review-draft":
-      return state.draftStatus === "complete"
-        ? { ...state, draftReviewed: true }
+      return state.draftStatus === "complete" &&
+        state.draftReviewStep === 8 &&
+        [1, 2, 3, 4, 5, 6, 7].every((step) =>
+          state.draftReviewCompletedSteps.includes(step),
+        )
+        ? {
+            ...state,
+            draftReviewCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
+            draftReviewed: true,
+          }
         : state;
     case "open-publish-dialog":
-      return { ...state, publishDialogOpen: true };
+      return state.draftReviewed ? { ...state, publishDialogOpen: true } : state;
     case "close-publish-dialog":
       return { ...state, publishDialogOpen: false };
     case "confirm-publish":

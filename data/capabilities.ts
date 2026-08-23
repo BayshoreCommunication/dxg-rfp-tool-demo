@@ -10,7 +10,7 @@ export const useCases: Array<{ title: string; body: string }> = [
   },
   {
     title: "Eight-section builder",
-    body: "Event, venue, rooms, creative, technical, evaluation, uploads, and contact & publish.",
+    body: "Event, venue, rooms, creative, technical, evaluation, uploads, and contact & publish. Recording is configured inside each room.",
   },
   {
     title: "Basic and advanced modes",
