@@ -90,8 +90,13 @@ export default function WelcomeCard() {
           </button>
         </div>
 
-        <p className="mt-5 text-xs text-gray-soft">
-          9 steps · about 3 minutes · sample data only
+        {/*
+          `text-gray` rather than `text-gray-soft`: this line sits on the card's
+          tinted panel rather than on white, where the softer token lands just
+          under the 4.5:1 contrast minimum.
+        */}
+        <p className="mt-5 text-xs text-gray">
+          {tour.steps.length} steps · 5–7 minutes · sample data only
         </p>
       </motion.div>
     </div>

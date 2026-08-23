@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
+import IntelligenceTabs from "@/components/product-shell/IntelligenceTabs";
 import ProductShell from "@/components/product-shell/ProductShell";
 import Drawer from "@/components/ui/Drawer";
 import StatusChip, { type DemoStatus } from "@/components/ui/StatusChip";
@@ -25,7 +26,7 @@ import {
   type ComparisonRequirement,
   type Verdict,
 } from "@/data/northstar";
-import { intelligenceTabs, type IntelligenceTab } from "@/lib/scene-state";
+import { type IntelligenceTab } from "@/lib/scene-state";
 
 const verdictLabel: Record<Verdict, string> = {
   addressed: "Addressed",
@@ -39,15 +40,6 @@ const verdictStatus: Record<Verdict, DemoStatus> = {
   missing: "unavailable",
 };
 
-const tabLabel: Record<IntelligenceTab, string> = {
-  overview: "Overview",
-  requirements: "Requirements",
-  technical: "Technical",
-  commercial: "Commercial",
-  risks: "Risks",
-  evaluation: "Evaluation",
-  reports: "Reports",
-};
 
 const requirementsForTab = (tab: IntelligenceTab): ComparisonRequirement[] => {
   if (tab === "technical") {
@@ -97,6 +89,9 @@ export default function ComparisonScene() {
     (item) => item.id === scene.openEvidenceRequirementId,
   );
 
+  const selectTab = (next: IntelligenceTab) =>
+    dispatchScene({ type: "set-intelligence-tab", tab: next });
+
   const inspect = (requirementId: string) => {
     dispatchScene({ type: "open-evidence", requirementId });
     if (requirementId === gatedRequirementId) {
@@ -134,32 +129,7 @@ export default function ComparisonScene() {
       subtitle={`${northstarEvent.title} · comparison run 2 · ${vendorResponses.length} respondents`}
       headerAside={<StatusChip status="complete" label="Run complete" />}
     >
-      <nav
-        aria-label="Comparison sections"
-        data-testid="comparison-tabs"
-        className="demo-scrollbar overflow-x-auto overscroll-x-contain"
-      >
-        <ul className="flex min-w-max items-center gap-1 rounded-2xl border border-gray-border bg-white p-1">
-          {intelligenceTabs.map((item) => (
-            <li key={item}>
-              <button
-                type="button"
-                onClick={() => dispatchScene({ type: "set-intelligence-tab", tab: item })}
-                aria-current={tab === item ? "page" : undefined}
-                data-testid={`intelligence-tab-${item}`}
-                className={cn(
-                  "min-h-11 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors",
-                  tab === item
-                    ? "bg-navy text-white"
-                    : "text-gray hover:bg-gray-panel hover:text-navy",
-                )}
-              >
-                {tabLabel[item]}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <IntelligenceTabs activeTab={tab} onSelect={selectTab} />
 
       {/* Eligibility gate */}
       <section
@@ -361,6 +331,16 @@ export default function ComparisonScene() {
               {rows.length} requirements · {vendorResponses.length} responses
             </span>
           </div>
+
+          {/*
+            A trimmed sample can read as the product's ceiling. Saying what has
+            been cut is cheaper than being assumed to be a toy.
+          */}
+          <p className="mt-2 text-xs leading-5 text-gray-soft">
+            This sample carries {rows.length} requirements so the matrix stays readable.
+            A real approved registry for an event this size runs to well over a hundred,
+            and every one is compared the same way.
+          </p>
 
           {/* Desktop: matrix */}
           <div

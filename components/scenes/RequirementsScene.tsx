@@ -181,22 +181,27 @@ export default function RequirementsScene() {
                           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#087f69]">
                             Cited extraction
                           </p>
-                          <h2 className="mt-1 text-base font-extrabold text-slate-900">
-                            Requirements extracted
+                          <h2
+                            data-testid="cited-extraction"
+                            className="mt-1 text-base font-extrabold text-slate-900"
+                          >
+                            Details captured
                           </h2>
                         </div>
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
                           <Check size={12} aria-hidden />
-                          {extractedFacts.length} requirements
+                          {extractedFacts.length} cited details
                         </span>
                       </div>
                       <p className="mt-2 text-sm leading-6 text-slate-600">
-                        I read both sources, attached evidence to every requirement, and
-                        kept one planning question open instead of guessing.
+                        I read both sources, attached evidence to every detail, and kept
+                        one planning question open instead of guessing. Some of these set
+                        context; the technical and commercial ones become requirements
+                        vendors are scored against.
                       </p>
                     </div>
 
-                    <ul className="divide-y divide-slate-100" aria-label="Extracted requirements">
+                    <ul className="divide-y divide-slate-100" aria-label="Captured details">
                       {extractedFacts.map((fact) => {
                         const source = sourceById(fact.citation.sourceId);
                         return (

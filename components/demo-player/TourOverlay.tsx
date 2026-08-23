@@ -91,31 +91,67 @@ export default function TourOverlay({
   const anchorKey = `${anchorId}:${isNarrow ? "narrow" : "wide"}`;
 
   // Keep the stage box and breakpoint in sync with layout changes.
+  //
+  // The stage only moves when the window resizes, the page scrolls, or the
+  // element itself is resized, so it is observed rather than polled. An
+  // unconditional animation-frame loop here forced a layout on every frame for
+  // the entire length of the tour, on top of the anchor loop doing the same.
   useLayoutEffect(() => {
     if (!active) return;
-    let frame = 0;
+
+    let element: HTMLElement | null = null;
+
     const measure = () => {
-      const element = stageRef.current;
-      if (element) {
-        const box = element.getBoundingClientRect();
-        setStageBox((current) =>
-          current &&
-          Math.abs(current.top - box.top) < 0.5 &&
-          Math.abs(current.left - box.left) < 0.5 &&
-          Math.abs(current.width - box.width) < 0.5 &&
-          Math.abs(current.height - box.height) < 0.5
-            ? current
-            : { top: box.top, left: box.left, width: box.width, height: box.height },
-        );
-        setIsNarrow(
-          box.width < MOBILE_BREAKPOINT || box.height < COMPACT_STAGE_HEIGHT,
-        );
-      }
-      frame = window.requestAnimationFrame(measure);
+      if (!element) return;
+      const box = element.getBoundingClientRect();
+      setStageBox((current) =>
+        current &&
+        Math.abs(current.top - box.top) < 0.5 &&
+        Math.abs(current.left - box.left) < 0.5 &&
+        Math.abs(current.width - box.width) < 0.5 &&
+        Math.abs(current.height - box.height) < 0.5
+          ? current
+          : { top: box.top, left: box.left, width: box.width, height: box.height },
+      );
+      setIsNarrow(box.width < MOBILE_BREAKPOINT || box.height < COMPACT_STAGE_HEIGHT);
     };
-    measure();
-    return () => window.cancelAnimationFrame(frame);
-  }, [active, stageRef]);
+
+    const observer = new ResizeObserver(measure);
+
+    // The stage ref can still be empty on the first effect run, and scene swaps
+    // or font loading can shift the stage a frame or two after mount — neither
+    // of which the observer or a scroll event reports. Poll briefly to acquire
+    // and settle, then hand tracking over to the observer and listeners.
+    let settle = 0;
+    let settleFrames = 20;
+    const settleLoop = () => {
+      if (!element && stageRef.current) {
+        element = stageRef.current;
+        observer.observe(element);
+      }
+      measure();
+      settleFrames -= 1;
+      if (settleFrames > 0) settle = window.requestAnimationFrame(settleLoop);
+    };
+    settleLoop();
+
+    window.addEventListener("scroll", measure, true);
+    window.addEventListener("resize", measure);
+
+    // Backstop for the cases the observer cannot see: the stage moving without
+    // changing size, because something above it reflowed. Four checks a second
+    // costs nothing next to the per-frame loop this replaced, and keeps the
+    // callout from being positioned against a stale stage.
+    const backstop = window.setInterval(measure, 250);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", measure, true);
+      window.removeEventListener("resize", measure);
+      window.cancelAnimationFrame(settle);
+      window.clearInterval(backstop);
+    };
+  }, [active, stageRef, step.id]);
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -276,10 +312,21 @@ export default function TourOverlay({
           straight through so the highlighted control stays clickable. */}
       <AnimatePresence>
         {relativeAnchor && !docked ? (
+          // Keyed by anchor so each step mounts its spotlight already sitting on
+          // the target. Sharing one key across steps made the box spring across
+          // the stage from wherever the previous target was — and, on the very
+          // first step, from the top-left corner, which read as a stray empty
+          // box rather than a highlight.
           <motion.div
-            key="spotlight"
+            key={`spotlight-${anchorKey}`}
             aria-hidden
-            initial={reducedMotion ? false : { opacity: 0 }}
+            initial={{
+              opacity: 0,
+              top: relativeAnchor.top - 6,
+              left: relativeAnchor.left - 6,
+              width: relativeAnchor.width + 12,
+              height: relativeAnchor.height + 12,
+            }}
             animate={{
               opacity: 1,
               top: relativeAnchor.top - 6,

@@ -2,18 +2,25 @@
 
 import {
   Check,
+  CircleHelp,
   FileText,
   Loader2,
   PencilLine,
   ShieldCheck,
   Sparkles,
+  TriangleAlert,
   Upload,
 } from "lucide-react";
 import { useEffect } from "react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
-import { clarification, northstarEvent, northstarSources } from "@/data/northstar";
+import {
+  clarification,
+  northstarEvent,
+  northstarSources,
+  readiness,
+} from "@/data/northstar";
 
 const capturedDetails = [
   ["Event", northstarEvent.title],
@@ -143,6 +150,68 @@ export default function ReadinessScene() {
                 </li>
               ))}
             </ul>
+
+            {/*
+              What is *not* settled is the point of a readiness check, so the
+              assumptions and open questions sit next to the score rather than
+              below the fold. Burying them made the step read as a formality.
+            */}
+            <section
+              data-testid="readiness-gaps"
+              aria-label="Assumptions and open questions"
+              className="mt-3 rounded-xl border border-amber-200 bg-white p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-amber-800">
+                  Before this goes out
+                </p>
+                <span className="text-[11px] font-bold text-slate-500">
+                  {readiness.confirmedCount} confirmed ·{" "}
+                  {readiness.assumptions.length} assumed ·{" "}
+                  {readiness.openItems.length} open
+                </span>
+              </div>
+
+              <ul className="mt-2.5 grid gap-2">
+                {readiness.openItems.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-lg border border-amber-200 bg-amber-50 p-2.5"
+                  >
+                    <p className="flex items-start gap-1.5 text-xs font-bold text-amber-900">
+                      <CircleHelp size={13} aria-hidden className="mt-0.5 shrink-0" />
+                      Open question · {item.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-700">{item.detail}</p>
+                    <p className="mt-1 font-mono text-[10px] text-slate-500">
+                      {item.source}
+                    </p>
+                  </li>
+                ))}
+                {readiness.assumptions.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+                  >
+                    <p className="flex items-start gap-1.5 text-xs font-bold text-slate-800">
+                      <TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0" />
+                      Assumption · {item.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-700">
+                      {item.detail}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] text-slate-500">
+                      {item.source}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-2.5 text-[11px] leading-5 text-slate-500">
+                Nothing here blocks the draft. Each one is carried into the RFP as a
+                labelled assumption or an open question, so vendors price the same thing.
+              </p>
+            </section>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button

@@ -1,12 +1,13 @@
 "use client";
 
-import { GitCompare, Paperclip, TriangleAlert } from "lucide-react";
+import { CalendarClock, GitCompare, Paperclip, TriangleAlert } from "lucide-react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
 import StatusChip from "@/components/ui/StatusChip";
 import { surface } from "@/components/ui/surfaces";
 import { cn } from "@/lib/cn";
+import { demoClock } from "@/data/demo-clock";
 import { northstarEvent, vendorResponses } from "@/data/northstar";
 
 export default function ResponsesScene() {
@@ -44,6 +45,11 @@ export default function ResponsesScene() {
           Every response is read the same way: version, when it arrived, its commercial
           total, how much of it could actually be parsed, and anything that needs a human
           to look at it. Totals are quoted as submitted; nothing is estimated.
+        </p>
+        <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-gray-border bg-gray-panel px-3 py-2 text-xs font-bold text-gray">
+          <CalendarClock size={14} aria-hidden className="shrink-0" />
+          The demo skips ahead: the response window closed{" "}
+          {demoClock.responsesDueShort}, and these arrived in the days before it.
         </p>
       </section>
 

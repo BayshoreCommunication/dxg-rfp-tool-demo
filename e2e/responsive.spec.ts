@@ -350,12 +350,19 @@ for (const viewport of viewports) {
       await waitForFonts(page);
 
       await expect(
-        page.getByRole("heading", { name: /Evidence-grounded AI for every RFP/i }),
+        page.getByRole("heading", { name: /Turn your ideas into a defensible RFP/i }),
       ).toBeVisible();
       await expect(page.getByTestId("start-interactive-tour")).toBeVisible();
       await expect(page.getByTestId("requirements-preview")).toBeVisible();
 
-      for (const sectionId of ["workflow", "ai", "trust", "waitlist"]) {
+      for (const sectionId of [
+        "workflow",
+        "ai",
+        "use-cases",
+        "trust",
+        "faq",
+        "waitlist",
+      ]) {
         const section = page.locator(`#${sectionId}`);
         await section.scrollIntoViewIfNeeded();
         await expect(section).toBeVisible();
@@ -379,10 +386,9 @@ for (const viewport of viewports) {
         "AI Proposal Creation",
         "Proposal Intelligence",
       ]) {
-        const tab = page.getByRole("tab", { name: tabName });
-        await activate(tab);
-        await expect(tab).toHaveAttribute("aria-selected", "true");
-        await expect(page.getByRole("tabpanel")).toBeVisible();
+        const capabilitySection = page.getByRole("region", { name: tabName });
+        await capabilitySection.scrollIntoViewIfNeeded();
+        await expect(capabilitySection).toBeVisible();
         await expectNoPageOverflow(page);
         await expectNoUnexpectedClipping(page, "landing-root");
       }
@@ -393,6 +399,7 @@ for (const viewport of viewports) {
       await expect(page.getByTestId("landing-waitlist-submit")).toBeVisible();
       await expectNoPageOverflow(page);
       await expectNoUnexpectedClipping(page, "landing-root");
+
     });
 
     test("every step and embed state stays inside the viewport", async ({ page }) => {
@@ -670,18 +677,15 @@ test("responsive modes switch at their intended boundaries", async ({ page }) =>
     await page.goto("/");
     await waitForFonts(page);
 
-    await expect(
-      page.getByRole("navigation", {
+    // The landing nav is present at every width but only shown from `md` up;
+    // below that the header falls back to the logo.
+    const landingNav = page.getByRole("navigation", {
       name: "Primary navigation",
       includeHidden: true,
-      }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("navigation", {
-        name: "Quick navigation",
-        includeHidden: true,
-      }),
-    ).toHaveCount(0);
+    });
+    await expect(landingNav).toHaveCount(1);
+    if (width >= 768) await expect(landingNav).toBeVisible();
+    else await expect(landingNav).toBeHidden();
     await page.goto("/demo/northstar?step=8");
     await waitForFonts(page);
     const productNav = page.getByRole("navigation", {

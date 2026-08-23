@@ -145,7 +145,7 @@ test.describe("player controls", () => {
     await expect(page.getByTestId("tour-callout")).toBeHidden();
   });
 
-  test("the finish summary close action exits the standalone demo", async ({ page }) => {
+  test("the finish summary close action returns to the product", async ({ page }) => {
     await page.goto("/demo/northstar?step=9");
     const trigger = page.getByTestId("finish-tour");
     await trigger.click();
@@ -155,10 +155,44 @@ test.describe("player controls", () => {
     await expect(close).toBeFocused();
     await close.click();
 
+    // Dismissing the summary leaves the reader on the recommendation they just
+    // reached, rather than throwing them back out to the demo center.
+    await expect(page.getByTestId("finish-card")).toBeHidden();
+    await expect(page.getByTestId("resume-tour-banner")).toBeVisible();
+    await expect(page.getByTestId("scene-recommendation")).toBeVisible();
+  });
+
+  test("the finish summary offers an explicit exit to the demo center", async ({
+    page,
+  }) => {
+    await page.goto("/demo/northstar?step=finish");
+
+    await page.getByTestId("finish-leave").click();
+
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole("heading", { name: /Evidence-grounded AI for every RFP/i }),
+      page.getByRole("heading", { name: /Turn your ideas into a defensible RFP/i }),
     ).toBeVisible();
+  });
+
+  test("every comparison section stays reachable from the recommendation", async ({
+    page,
+  }) => {
+    // The recommendation is its own step. Without the section switcher it was a
+    // dead end: finishing the tour landed here and the built-out Technical,
+    // Commercial, Risks, Evaluation, and Reports sections became unreachable.
+    for (const [tab, heading] of [
+      ["reports", "#reports-title"],
+      ["risks", "#risks-title"],
+      ["evaluation", "#evaluation-title"],
+      ["requirements", "#matrix-title"],
+      ["overview", "#overview-title"],
+    ] as const) {
+      await page.goto("/demo/northstar?step=9");
+      await page.getByTestId("scene-recommendation").waitFor();
+      await page.getByTestId(`intelligence-tab-${tab}`).click();
+      await expect(page.locator(heading)).toBeVisible();
+    }
   });
 
   test("Restart from the finish screen replays the tour from step 1", async ({ page }) => {
@@ -175,7 +209,7 @@ test.describe("player controls", () => {
     await page.getByRole("link", { name: /Close the demo/i }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole("heading", { name: /Evidence-grounded AI for every RFP/i }),
+      page.getByRole("heading", { name: /Turn your ideas into a defensible RFP/i }),
     ).toBeVisible();
   });
 });

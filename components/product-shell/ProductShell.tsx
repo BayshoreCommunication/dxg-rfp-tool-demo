@@ -159,6 +159,10 @@ export default function ProductShell({
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.id === activeNavId;
+            // Sections the demo does not simulate. They stay visible so the
+            // product's real shape is legible, but they need to read as
+            // unavailable rather than as buttons that silently do nothing.
+            const unavailable = navStepById[item.id] === undefined;
 
             return (
               <li key={item.id} className="w-full">
@@ -180,6 +184,7 @@ export default function ProductShell({
                   className={cn(
                     "relative flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-3 transition-colors disabled:cursor-not-allowed",
                     active ? "bg-brand-tint" : "enabled:hover:bg-slate-50",
+                    unavailable && !active ? "opacity-45" : null,
                   )}
                 >
                   {active ? (
@@ -314,6 +319,10 @@ export default function ProductShell({
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.id === activeNavId;
+            // Sections the demo does not simulate. They stay visible so the
+            // product's real shape is legible, but they need to read as
+            // unavailable rather than as buttons that silently do nothing.
+            const unavailable = navStepById[item.id] === undefined;
 
             return (
               <button
@@ -335,6 +344,7 @@ export default function ProductShell({
                 className={cn(
                   "flex min-w-0 flex-col items-center justify-center gap-0.5 text-[9px] font-bold disabled:cursor-not-allowed",
                   active ? "text-brand-deep" : "text-slate-500",
+                  unavailable && !active ? "opacity-45" : null,
                 )}
               >
                 <span

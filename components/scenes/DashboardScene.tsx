@@ -22,6 +22,7 @@ import { useState } from "react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
+import { greetingFor } from "@/data/demo-clock";
 import { dashboardProposals } from "@/data/northstar";
 import { cn } from "@/lib/cn";
 
@@ -45,26 +46,31 @@ const filterTabs: Array<{ key: ProposalFilter; label: string }> = [
   { key: "saved", label: "SAVED" },
 ];
 
+/**
+ * Dates are relative to the frozen "today" in `data/demo-clock.ts`
+ * (Monday, July 13, 2026). Northstar expires on the response deadline quoted
+ * in the brief, so publishing it during the tour still leaves a real window.
+ */
 const proposalMeta = {
   northstar: {
     owner: "Jordan Lee",
-    created: "Aug 18, 2026",
-    expiry: "Sep 1, 2026",
-    expiryLabel: "12 days left",
+    created: "Jul 10, 2026",
+    expiry: "Aug 7, 2026",
+    expiryLabel: "25 days left",
     views: 12,
   },
   meridian: {
     owner: "Jordan Lee",
-    created: "Aug 15, 2026",
+    created: "Jun 22, 2026",
     expiry: "Oct 15, 2026",
-    expiryLabel: "56 days left",
+    expiryLabel: "94 days left",
     views: 34,
   },
   cascade: {
     owner: "Avery Chen",
-    created: "Aug 17, 2026",
+    created: "Jul 6, 2026",
     expiry: "Jan 10, 2027",
-    expiryLabel: "143 days left",
+    expiryLabel: "181 days left",
     views: 2,
   },
 } as const;
@@ -275,7 +281,7 @@ export default function DashboardScene() {
     <ProductShell
       activeNavId="proposals"
       title="Proposals"
-      subtitle="Good evening, Jordan · Thursday, August 20"
+      subtitle={greetingFor("Jordan")}
       headerMode="page"
       headerAside={
         <button

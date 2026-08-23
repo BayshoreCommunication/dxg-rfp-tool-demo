@@ -177,11 +177,23 @@ export default function PublishScene() {
                         Current draft
                       </span>
                       <span className="rounded-full border border-emerald-200 bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                        4 sections
+                        {draftSections.length} sections
                       </span>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">
                       I created a cited proposal draft from your latest answers and sources. Review every section before publishing.
+                    </p>
+                    {/*
+                      The product's builder has nine sections. Condensing them
+                      keeps this screen readable, but the demo should say so
+                      rather than let four look like the whole form.
+                    */}
+                    <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                      Condensed for the demo. The full builder covers nine sections —
+                      event overview, venue &amp; schedule, room specifications, content
+                      &amp; creative, video recording, venue &amp; technical, investment
+                      &amp; evaluation, uploads &amp; co-vendors, and contact &amp;
+                      publish.
                     </p>
                   </div>
                 </div>

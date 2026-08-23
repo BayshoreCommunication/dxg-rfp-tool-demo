@@ -6,6 +6,7 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
+import { demoClock } from "@/data/demo-clock";
 import { northstarEvent, prefilledPrompt } from "@/data/northstar";
 
 export default function SourcesScene() {
@@ -60,13 +61,29 @@ export default function SourcesScene() {
 
           <div>
             <h2 className="text-balance text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Good afternoon, {firstName}
+              {demoClock.greeting}, {firstName}
             </h2>
             <p className="mt-2 text-base font-semibold text-[#087f69] sm:text-xl">
               Tell me about your event?
             </p>
           </div>
         </div>
+
+        {/*
+          Once sent, the brief belongs in the transcript, not in the input.
+          Leaving it in a disabled textarea made the send look like it had
+          failed.
+        */}
+        {sent ? (
+          <div className="mx-auto mb-3 w-full max-w-2xl shrink-0">
+            <p
+              data-testid="sent-brief-bubble"
+              className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#e6f6f2] px-3.5 py-2.5 text-left text-sm leading-5 text-slate-800"
+            >
+              {prefilledPrompt}
+            </p>
+          </div>
+        ) : null}
 
         <form
           onSubmit={submitBrief}
@@ -80,12 +97,12 @@ export default function SourcesScene() {
             <textarea
               id="assistant-brief"
               rows={2}
-              value={prompt}
+              value={sent ? "" : prompt}
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={handleComposerKeyDown}
               disabled={sent}
               className="demo-scrollbar max-h-32 min-h-16 w-full resize-none bg-transparent px-3 py-2 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-default disabled:text-slate-700"
-              placeholder="Describe your event or ask for help…"
+              placeholder={sent ? "" : "Describe your event or ask for help…"}
             />
 
             <div className="flex items-center gap-1 border-t border-slate-100 pt-2">

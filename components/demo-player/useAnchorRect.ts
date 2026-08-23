@@ -42,14 +42,41 @@ export function useAnchorRect(
 
   useLayoutEffect(() => {
     let frame = 0;
+    let cachedElement: HTMLElement | null = null;
+    // Frames to skip between measurements once the rectangle has settled.
+    // Measuring forces layout, so holding full rate while the reader is simply
+    // reading a step is pure cost — it made scene transitions visibly sluggish.
+    let stride = 1;
+    let sinceMeasure = 0;
+    let stableFrames = 0;
     committed.current = null;
 
+    /** Any real movement should restore full-rate tracking immediately. */
+    const wake = () => {
+      stride = 1;
+      stableFrames = 0;
+      sinceMeasure = 0;
+    };
+
     const measure = () => {
+      frame = window.requestAnimationFrame(measure);
+
+      if (sinceMeasure > 0) {
+        sinceMeasure -= 1;
+        return;
+      }
+      sinceMeasure = stride - 1;
+
       // Responsive scenes render the same anchor twice — once for the desktop
       // table, once for the stacked mobile card — so take the first candidate
       // that is actually laid out. A zero-sized box means hidden or detached,
       // and is treated as "no anchor" rather than spotlighting the corner.
-      const element = active && anchorId ? visibleAnchor(anchorId) : null;
+      // The element is cached because the query is the expensive half; it is
+      // re-resolved only once it leaves the document.
+      if (!cachedElement || !cachedElement.isConnected) {
+        cachedElement = active && anchorId ? visibleAnchor(anchorId) : null;
+      }
+      const element = active && anchorId ? cachedElement : null;
       const next: AnchorRect | null = element
         ? (() => {
             const box = element.getBoundingClientRect();
@@ -62,15 +89,26 @@ export function useAnchorRect(
           })()
         : null;
 
-      if (!same(committed.current, next)) {
-        committed.current = next;
-        setRect(next);
+      if (same(committed.current, next)) {
+        stableFrames += 1;
+        // ~0.5s of stillness, then measure roughly ten times a second.
+        if (stableFrames > 30) stride = 6;
+        return;
       }
-      frame = window.requestAnimationFrame(measure);
+
+      committed.current = next;
+      setRect(next);
+      wake();
     };
 
     measure();
-    return () => window.cancelAnimationFrame(frame);
+    window.addEventListener("scroll", wake, true);
+    window.addEventListener("resize", wake);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", wake, true);
+      window.removeEventListener("resize", wake);
+    };
   }, [anchorId, active]);
 
   return rect;
