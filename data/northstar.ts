@@ -7,6 +7,8 @@
  * here is invented source text, and no value is fetched from a live API.
  */
 
+import { demoClock } from "./demo-clock";
+
 export type SourceStatus = "queued" | "scanning" | "reading" | "ready";
 
 export type DemoSource = {
@@ -100,7 +102,7 @@ export const northstarEvent = {
   budgetLabel: "USD 180,000–240,000",
   plannerName: "Jordan Lee",
   plannerRole: "Events Director",
-  responsesDueLabel: "August 7, 2026 · 5:00 p.m. CT",
+  responsesDueLabel: demoClock.responsesDueLabel,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -756,7 +758,7 @@ export const recommendation = {
     },
     {
       vendorId: "lakeside" as VendorId,
-      note: "Lowest total at $186,200, but it does not clear the backup-stream eligibility gate.",
+      note: "Lowest total at $186,200, but only 2 of 8 requirements are addressed with a cited passage, and it does not clear the backup-stream eligibility gate.",
     },
   ],
   disclaimer: "Your team makes the final selection.",

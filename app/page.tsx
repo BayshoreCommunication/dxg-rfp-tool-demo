@@ -1,22 +1,21 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   AlertTriangle,
   ArrowRight,
+  ChevronDown,
   BriefcaseBusiness,
   CircleUserRound,
-  FileText,
   GitCompare,
-  Quote,
   ScanSearch,
   ShieldCheck,
 } from 'lucide-react';
 
+import AiFirstHero from '@/components/landing/AiFirstHero';
 import AiShowcase from '@/components/landing/AiShowcase';
 import { RfpilotWordmark } from '@/components/ui/Logo';
-import StatusChip from '@/components/ui/StatusChip';
 import WaitlistForm from '@/components/ui/WaitlistForm';
 import { WAITLIST_LABEL } from '@/lib/config';
+import { faqs, useCases } from '@/data/capabilities';
 import { VENDOR_COMPARISON_STEP } from '@/data/tours';
 
 const workflow = [
@@ -50,18 +49,6 @@ const workflow = [
   },
 ];
 
-const requirementRows = [
-  [
-    '2.1',
-    'At least 14,000 ANSI lumens per primary screen',
-    'B-12',
-    'Yes',
-  ],
-  ['2.2', 'Comparable LED solution', 'B-12', 'Yes'],
-  ['2.3', 'Recording of main sessions included', 'B-18', 'Yes'],
-  ['2.4', 'Rooms B and C include recording option', 'B-19', 'Option'],
-];
-
 export default function LandingPage() {
   return (
     <div data-testid="landing-root" className="min-h-dvh bg-white">
@@ -86,12 +73,6 @@ export default function LandingPage() {
             >
               How it works
             </a>
-            <a
-              href="#ai"
-              className="text-sm font-bold text-gray transition-colors hover:text-brand-deep"
-            >
-              AI capabilities
-            </a>
             <Link
               href="/demo/northstar"
               className="text-sm font-bold text-gray transition-colors hover:text-brand-deep"
@@ -99,10 +80,10 @@ export default function LandingPage() {
               Interactive demo
             </Link>
             <a
-              href="#trust"
+              href="#faq"
               className="text-sm font-bold text-gray transition-colors hover:text-brand-deep"
             >
-              Trust
+              FAQ
             </a>
           </nav>
           <div className="flex items-center gap-2">
@@ -111,159 +92,37 @@ export default function LandingPage() {
               className="inline-flex h-11 items-center rounded-xl border border-brand-deep px-3 text-sm font-extrabold text-brand-deep transition-colors hover:bg-brand-tint sm:px-4"
             >
               <span className="sm:hidden">Waitlist</span>
-              <span className="hidden sm:inline">
-                {WAITLIST_LABEL}
-              </span>
+              <span className="hidden sm:inline">{WAITLIST_LABEL}</span>
             </a>
           </div>
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1}>
+        <AiFirstHero />
+
         <section
-          data-testid="landing-hero"
-          className="relative isolate overflow-hidden border-b border-gray-border bg-white"
+          id="ai"
+          aria-labelledby="ai-title"
+          className="scroll-mt-8 border-y border-gray-border bg-gray-panel"
         >
-          <Image
-            src="/landing/rfpilot-grid-shade.webp"
-            alt=""
-            fill
-            priority
-            sizes="1672px"
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10 object-none object-[20%_top] xl:object-cover xl:object-center"
-          />
-          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:py-16 xl:grid-cols-[0.86fr_1.14fr] xl:gap-12">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep">
-                RFPilot interactive demo
-              </p>
-              <h1 className="mt-4 max-w-xl text-4xl font-extrabold leading-[1] tracking-[-0.035em] text-navy min-[375px]:text-[42px] sm:text-5xl lg:text-[54px]">
-                Evidence-grounded AI for every RFP.
-              </h1>
-              <p className="mt-6 max-w-xl text-base leading-7 text-gray sm:text-lg">
-                Upload your event brief and vendor responses. RFPilot
-                extracts cited requirements, surfaces gaps, creates
-                proposal drafts with AI, and reveals proposal
-                intelligence—so your team can defend every answer.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/demo/northstar"
-                  data-testid="start-interactive-tour"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-deep px-6 text-sm font-extrabold text-white shadow-[0_10px_24px_-14px_rgba(0,73,111,0.9)] transition-colors hover:bg-[#005882]"
-                >
-                  Explore the interactive demo
-                  <ArrowRight size={16} aria-hidden />
-                </Link>
-                <a
-                  href="#waitlist"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-gray-border bg-white px-5 text-sm font-extrabold text-navy transition-colors hover:bg-gray-panel"
-                >
-                  {WAITLIST_LABEL}
-                </a>
-              </div>
-
-              <p className="mt-4 flex items-center gap-1.5 text-sm text-gray-soft">
-                <ShieldCheck
-                  size={15}
-                  className="text-brand-deep"
-                  aria-hidden
-                />
-                No sign-in. No setup. About 3 minutes.
+          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+            <div className="max-w-3xl">
+              <h2
+                id="ai-title"
+                className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep"
+              >
+                AI that works from your evidence.
+              </h2>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-gray">
+                Ask questions, create proposal sections, and spot risk
+                before publishing. Every output stays editable,
+                reviewable, and grounded in approved evidence.
               </p>
             </div>
 
-            <div
-              aria-label="Cited requirements preview"
-              className="rounded-3xl border border-gray-border bg-white p-3 shadow-[0_28px_70px_-42px_rgba(0,75,112,0.55)] sm:p-4"
-            >
-              <div className="grid overflow-hidden rounded-2xl border border-gray-border lg:grid-cols-[1.08fr_0.92fr]">
-                <div className="min-w-0 bg-white">
-                  <div className="flex min-h-14 items-center justify-between gap-3 border-b border-gray-border px-3 py-2 sm:px-4">
-                    <div>
-                      <p className="text-sm font-extrabold text-navy">
-                        Requirements
-                      </p>
-                      <p className="text-[11px] text-gray-soft">
-                        Approved requirement set
-                      </p>
-                    </div>
-                    <StatusChip status="complete" label="Cited" />
-                  </div>
-                  <div className="divide-y divide-gray-border">
-                    {requirementRows.map(
-                      ([id, requirement, source, answer]) => (
-                        <div
-                          key={id}
-                          className="grid grid-cols-[32px_1fr_42px] gap-2 px-4 py-3 text-xs"
-                        >
-                          <span className="font-extrabold text-gray-soft">
-                            {id}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-semibold leading-5 text-navy">
-                              {requirement}
-                            </p>
-                            <span className="mt-1 inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                              {answer}
-                            </span>
-                          </div>
-                          <span className="h-fit rounded-md border border-brand/30 bg-brand-tint px-1.5 py-1 text-center text-[10px] font-extrabold text-brand-deep">
-                            {source}
-                          </span>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </div>
-
-                <aside className="border-t border-gray-border bg-gray-panel p-4 sm:p-5 md:border-l md:border-t-0">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-extrabold text-navy">
-                      Source passage
-                    </p>
-                    <span className="text-[11px] font-bold text-gray-soft">
-                      Page B-12
-                    </span>
-                  </div>
-                  <div className="mt-5 flex items-center gap-2 text-xs font-bold text-gray">
-                    <FileText
-                      size={15}
-                      className="text-brand-deep"
-                      aria-hidden
-                    />
-                    Event Brief.pdf
-                  </div>
-                  <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-navy">
-                    2.1 Ballroom image brightness
-                  </p>
-                  <blockquote className="mt-3 border-l-2 border-amber-400 bg-amber-50 px-3 py-3 text-sm font-semibold leading-6 text-navy">
-                    At least 14,000 ANSI lumens per primary screen, or
-                    a comparable LED solution.
-                  </blockquote>
-                  <Image
-                    src="/landing/ballroom-source.png"
-                    alt="Architectural sketch of a ballroom with dual projection screens"
-                    width={480}
-                    height={320}
-                    className="mt-4 aspect-3/2 w-full rounded-xl border border-gray-border bg-white object-cover"
-                  />
-                  <div className="mt-5 rounded-xl border border-gray-border bg-white p-3">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-soft">
-                      Why this matches
-                    </p>
-                    <p className="mt-1.5 text-xs leading-5 text-gray">
-                      The answer confirms the required brightness and
-                      keeps the source passage attached for review.
-                    </p>
-                  </div>
-                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-tint px-2 py-1 text-[11px] font-extrabold text-brand-deep">
-                    <Quote size={11} aria-hidden /> Citation B-12
-                  </p>
-                </aside>
-              </div>
+            <div className="mt-10">
+              <AiShowcase />
             </div>
           </div>
         </section>
@@ -331,28 +190,37 @@ export default function LandingPage() {
         </section>
 
         <section
-          id="ai"
-          aria-labelledby="ai-title"
-          className="scroll-mt-8 border-y border-gray-border bg-gray-panel"
+          id="use-cases"
+          aria-labelledby="use-cases-title"
+          className="scroll-mt-8 border-b border-gray-border"
         >
           <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
             <div className="max-w-3xl">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep">
+                Across the product
+              </p>
               <h2
-                id="ai-title"
-                className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep"
+                id="use-cases-title"
+                className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl"
               >
-                AI that works from your evidence.
+                Everything an AV sourcing round actually needs.
               </h2>
               <p className="mt-3 max-w-2xl text-base leading-7 text-gray">
-                Ask questions, create proposal sections, and spot risk
-                before publishing. Every output stays editable,
-                reviewable, and grounded in approved evidence.
+                From the first plain-language brief through to an evidence pack you can
+                still defend months after the award.
               </p>
             </div>
 
-            <div className="mt-10">
-              <AiShowcase />
-            </div>
+            <ul className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-gray-border bg-gray-border sm:grid-cols-2 lg:grid-cols-3">
+              {useCases.map((item) => (
+                <li key={item.title} className="bg-white p-5 sm:p-6">
+                  <h3 className="text-sm font-extrabold leading-snug text-navy">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-6 text-gray">{item.body}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -405,6 +273,46 @@ export default function LandingPage() {
         </section>
 
         <section
+          id="faq"
+          aria-labelledby="faq-title"
+          className="scroll-mt-8 border-t border-gray-border bg-gray-panel"
+        >
+          <div className="mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-20">
+            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-deep">
+              Questions &amp; answers
+            </p>
+            <h2
+              id="faq-title"
+              className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-navy sm:text-4xl"
+            >
+              What buyers ask before they trust it.
+            </h2>
+
+            <div className="mt-8 grid gap-px overflow-hidden rounded-3xl border border-gray-border bg-gray-border">
+              {faqs.map((item) => (
+                <details
+                  key={item.question}
+                  name="rfpilot-faq"
+                  className="group bg-white"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-extrabold text-navy marker:content-none hover:bg-gray-panel sm:px-6 sm:text-base">
+                    {item.question}
+                    <ChevronDown
+                      size={18}
+                      aria-hidden
+                      className="shrink-0 text-brand-deep transition-transform group-open:rotate-180"
+                    />
+                  </summary>
+                  <p className="px-5 pb-5 text-sm leading-6 text-gray sm:px-6 sm:pb-6">
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
           id="waitlist"
           aria-labelledby="waitlist-title"
           className="scroll-mt-4 border-t border-gray-border bg-brand-tint"
@@ -429,23 +337,9 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
       </main>
 
-      <footer className="border-t border-gray-border bg-white">
-        <div className="mx-auto grid max-w-7xl gap-6 px-5 py-8 text-xs leading-5 text-gray-soft sm:px-8 md:grid-cols-2">
-          <p>
-            This demo runs entirely on sample data. Every
-            organization, person, venue, contact detail, and price is
-            fictional. No production API, customer data, or live AI
-            service is used.
-          </p>
-          <p>
-            RFPilot prepares drafts and advisory comparisons. A human
-            reviews the work, publishes the RFP, and selects the
-            vendor.
-          </p>
-        </div>
-      </footer>
     </div>
   );
 }

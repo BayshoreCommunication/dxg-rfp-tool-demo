@@ -11,16 +11,19 @@ import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useDemo } from "./DemoStore";
 
 export default function FinishCard() {
-  const { tour, restart, enterExplore, trackCta, embedded, reducedMotion } = useDemo();
+  const { tour, restart, enterExplore, trackCta, embedded, reducedMotion, totalSteps } =
+    useDemo();
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Dismissing the summary returns to the product, it does not leave the demo.
+  // Routing away on close meant a reader who wanted another look at the
+  // recommendation behind the card had no way back to it.
   const closeFinish = useCallback(() => {
-    if (embedded) {
-      enterExplore();
-      return;
-    }
+    enterExplore();
+  }, [enterExplore]);
+  const leaveDemo = useCallback(() => {
     router.push("/");
-  }, [embedded, enterExplore, router]);
+  }, [router]);
   useFocusTrap(dialogRef, true, closeFinish);
 
   return (
@@ -43,11 +46,7 @@ export default function FinishCard() {
         <button
           type="button"
           onClick={closeFinish}
-          aria-label={
-            embedded
-              ? "Close tour summary and explore the product"
-              : "Close the demo and return to the demo center"
-          }
+          aria-label="Close tour summary and keep exploring the product"
           title="Close"
           data-testid="finish-close"
           className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-xl border border-gray-border bg-white text-gray transition-colors hover:bg-gray-panel sm:right-5 sm:top-5"
@@ -60,7 +59,10 @@ export default function FinishCard() {
             <RfpilotWordmark />
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/25 bg-brand-muted px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-brand-deep sm:px-3 sm:text-[11px]">
               <CheckCircle2 size={14} strokeWidth={2.5} aria-hidden />
-              Tour complete <span className="hidden sm:inline">· 9 of 9</span>
+              Tour complete{" "}
+              <span className="hidden sm:inline">
+                · {totalSteps} of {totalSteps}
+              </span>
             </span>
           </div>
 
@@ -101,9 +103,22 @@ export default function FinishCard() {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-gray-border bg-gray-panel/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-8">
-          <p className="max-w-none text-[11px] leading-[1.55] text-gray-soft sm:max-w-[250px] sm:text-xs sm:leading-5">
-            Sample data only. RFPilot supports your review—it never selects or awards a vendor.
-          </p>
+          <div className="max-w-none sm:max-w-[250px]">
+            <p className="text-[11px] leading-[1.55] text-gray-soft sm:text-xs sm:leading-5">
+              Sample data only. RFPilot supports your review—it never selects or awards a
+              vendor.
+            </p>
+            {embedded ? null : (
+              <button
+                type="button"
+                onClick={leaveDemo}
+                data-testid="finish-leave"
+                className="mt-1.5 text-[11px] font-bold text-gray-soft underline underline-offset-2 hover:text-brand-deep sm:text-xs"
+              >
+                Leave the demo
+              </button>
+            )}
+          </div>
           <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:w-auto sm:flex-nowrap sm:items-center">
             <button
               type="button"

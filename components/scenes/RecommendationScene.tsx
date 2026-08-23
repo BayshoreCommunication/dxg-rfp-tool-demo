@@ -3,6 +3,9 @@
 import { Check, Flag, Info, Scale } from "lucide-react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
+import IntelligenceTabs, {
+  useReturnToComparison,
+} from "@/components/product-shell/IntelligenceTabs";
 import ProductShell from "@/components/product-shell/ProductShell";
 import StatusChip from "@/components/ui/StatusChip";
 import { surface } from "@/components/ui/surfaces";
@@ -25,6 +28,7 @@ const addressedCount = (vendorId: string) =>
 
 export default function RecommendationScene() {
   const { phase, completeInteraction, finish } = useDemo();
+  const selectTab = useReturnToComparison();
   const leader = vendorById(recommendation.vendorId);
 
   return (
@@ -34,8 +38,10 @@ export default function RecommendationScene() {
       subtitle={`${northstarEvent.title} · comparison overview`}
       headerAside={<StatusChip status="complete" label="Run complete" />}
     >
+      <IntelligenceTabs activeTab={null} onSelect={selectTab} />
+
       <section
-        className={cn(surface.card, "border-brand")}
+        className={cn(surface.card, "mt-4 border-brand")}
         aria-labelledby="recommendation-title"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">

@@ -299,11 +299,24 @@ describe("restart and finish", () => {
     await expectStep(1);
   });
 
-  it("exits a standalone finish summary to the demo center", async () => {
-    const { user } = renderPlayer({ kind: "finish" });
+  it("dismisses a standalone finish summary into product explore mode", async () => {
+    const { user, emit } = renderPlayer({ kind: "finish" });
 
     const close = screen.getByTestId("finish-close");
     await user.click(close);
+
+    // Closing the summary returns to the product rather than leaving the demo,
+    // so the recommendation behind the card stays reachable.
+    expect(screen.queryByTestId("finish-card")).not.toBeInTheDocument();
+    expect(screen.getByTestId("resume-tour-banner")).toBeInTheDocument();
+    expect(names(emit)).toContain("demo_explore_mode_entered");
+    expect(mockRouterPush).not.toHaveBeenCalled();
+  });
+
+  it("leaves for the demo center only on the explicit exit", async () => {
+    const { user } = renderPlayer({ kind: "finish" });
+
+    await user.click(screen.getByTestId("finish-leave"));
 
     expect(mockRouterPush).toHaveBeenCalledWith("/");
   });
@@ -323,7 +336,8 @@ describe("restart and finish", () => {
 
     await user.keyboard("{Escape}");
 
-    expect(mockRouterPush).toHaveBeenCalledWith("/");
+    expect(screen.queryByTestId("finish-card")).not.toBeInTheDocument();
+    expect(screen.getByTestId("resume-tour-banner")).toBeInTheDocument();
   });
 
   it("joins the waitlist and records the CTA without exposing the email", async () => {

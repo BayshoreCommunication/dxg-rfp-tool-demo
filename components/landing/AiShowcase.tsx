@@ -22,7 +22,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const capabilities = [
   {
@@ -41,8 +41,6 @@ const capabilities = [
     icon: BarChart3,
   },
 ] as const;
-
-type CapabilityId = (typeof capabilities)[number]["id"];
 
 type AssistantDemoPhase = "welcome" | "targeting" | "composing" | "thinking" | "answer";
 
@@ -63,16 +61,17 @@ function SourcePanel() {
     <aside className="border-t border-gray-border bg-white p-5 lg:border-l lg:border-t-0">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-extrabold text-navy">Cited source</p>
+        {/* Locators mirror the demo's own citations, not a placeholder scheme. */}
         <span className="rounded-full bg-brand-tint px-2.5 py-1 text-[11px] font-extrabold text-brand-deep">
-          Page B-12
+          Page 3
         </span>
       </div>
       <div className="mt-5 flex items-center gap-2 text-xs font-bold text-gray">
         <FileText size={15} className="text-brand-deep" aria-hidden />
-        Event Brief.pdf
+        Venue &amp; production addendum
       </div>
       <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-navy">
-        2.1 Ballroom image brightness
+        Technical minimums · Ballroom image brightness
       </p>
       <blockquote className="mt-3 border-l-2 border-amber-400 bg-amber-50 px-3 py-3 text-sm font-semibold leading-6 text-navy">
         At least 14,000 ANSI lumens per primary screen, or a comparable LED solution.
@@ -632,86 +631,31 @@ function IntelligenceState() {
 }
 
 export default function AiShowcase() {
-  const [active, setActive] = useState<CapabilityId>("assistant");
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  const moveTabFocus = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const lastIndex = capabilities.length - 1;
-    let nextIndex: number | null = null;
-
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      nextIndex = index === lastIndex ? 0 : index + 1;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      nextIndex = index === 0 ? lastIndex : index - 1;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = lastIndex;
-    }
-
-    if (nextIndex === null) return;
-    event.preventDefault();
-    setActive(capabilities[nextIndex]!.id);
-    tabRefs.current[nextIndex]?.focus();
-  };
-
   return (
-    <div className="overflow-hidden rounded-3xl border border-gray-border bg-white shadow-[0_28px_70px_-48px_rgba(0,75,112,0.55)]">
-      <div className="border-b border-gray-border bg-white">
-        <div
-          role="tablist"
-          aria-label="RFPilot AI capabilities"
-          className="grid grid-cols-1 md:grid-cols-3"
-        >
-          {capabilities.map((capability, index) => {
-            const Icon = capability.icon;
-            const selected = active === capability.id;
-            return (
-              <button
-                key={capability.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`ai-panel-${capability.id}`}
-                id={`ai-tab-${capability.id}`}
-                ref={(element) => {
-                  tabRefs.current[index] = element;
-                }}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActive(capability.id)}
-                onKeyDown={(event) => moveTabFocus(event, index)}
-                className={`relative flex h-14 items-center justify-center gap-2 border-b border-gray-border px-4 text-sm font-extrabold transition-colors last:border-b-0 md:h-16 md:border-b-0 md:border-r md:last:border-r-0 ${
-                  selected ? "bg-brand-tint text-brand-deep" : "text-gray hover:bg-gray-panel"
-                }`}
-              >
-                <Icon size={17} aria-hidden />
+    <div className="grid gap-10 sm:gap-12">
+      {capabilities.map((capability) => {
+        const Icon = capability.icon;
+        return (
+          <section
+            key={capability.id}
+            aria-labelledby={`ai-capability-${capability.id}`}
+            className="overflow-hidden rounded-3xl border border-gray-border bg-white shadow-[0_28px_70px_-48px_rgba(0,75,112,0.55)]"
+          >
+            <header className="flex min-h-16 items-center gap-3 border-b border-gray-border bg-brand-tint px-5 py-4 text-brand-deep sm:px-6">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-brand/10">
+                <Icon size={18} aria-hidden />
+              </span>
+              <h3 id={`ai-capability-${capability.id}`} className="text-base font-extrabold sm:text-lg">
                 {capability.label}
-                {selected ? <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brand" /> : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+              </h3>
+            </header>
 
-      {capabilities.map((capability) => (
-        <div
-          key={capability.id}
-          id={`ai-panel-${capability.id}`}
-          role="tabpanel"
-          aria-labelledby={`ai-tab-${capability.id}`}
-          hidden={active !== capability.id}
-        >
-          {active === capability.id && capability.id === "assistant" ? (
-            <AnimatedAssistantDemo />
-          ) : null}
-          {active === capability.id && capability.id === "creation" ? (
-            <CreationState />
-          ) : null}
-          {active === capability.id && capability.id === "intelligence" ? (
-            <IntelligenceState />
-          ) : null}
-        </div>
-      ))}
+            {capability.id === "assistant" ? <AnimatedAssistantDemo /> : null}
+            {capability.id === "creation" ? <CreationState /> : null}
+            {capability.id === "intelligence" ? <IntelligenceState /> : null}
+          </section>
+        );
+      })}
     </div>
   );
 }

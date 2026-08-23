@@ -111,7 +111,7 @@ test("no scene scrolls sideways at phone width", async ({ page }) => {
 test("the landing page reads cleanly on a phone", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /Evidence-grounded AI for every RFP/i }),
+    page.getByRole("heading", { name: /Turn your ideas into a defensible RFP/i }),
   ).toBeVisible();
   await expect(page.getByTestId("start-interactive-tour")).toBeVisible();
 

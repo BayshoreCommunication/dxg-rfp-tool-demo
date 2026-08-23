@@ -116,32 +116,43 @@ h2 {
 
 /* Spotlight: a transparent hole punched through a dimmed page. The element is
    pointer-events:none so the control underneath stays clickable. */
+/*
+ * The scrim is a single very large spread shadow, so it must stay static:
+ * animating it repaints the whole stage every frame. The pulsing ring lives on
+ * a separate pseudo-element with a small spread, which is cheap to repaint and
+ * composites independently of the scrim.
+ */
 .demo-spotlight {
   box-shadow:
     0 0 0 3px rgba(0, 138, 210, 0.85),
     0 0 0 9999px rgba(34, 38, 40, 0.55);
 }
 
+.demo-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 @keyframes demo-spotlight-pulse {
   0%,
   100% {
-    box-shadow:
-      0 0 0 3px rgba(0, 138, 210, 0.85),
-      0 0 0 9999px rgba(34, 38, 40, 0.55);
+    box-shadow: 0 0 0 0 rgba(47, 198, 245, 0);
   }
   50% {
-    box-shadow:
-      0 0 0 7px rgba(47, 198, 245, 0.45),
-      0 0 0 9999px rgba(34, 38, 40, 0.55);
+    box-shadow: 0 0 0 5px rgba(47, 198, 245, 0.45);
   }
 }
 
-.demo-spotlight-pulse {
+.demo-spotlight-pulse::after {
   animation: demo-spotlight-pulse 2.2s ease-in-out infinite;
+  will-change: box-shadow;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .demo-spotlight-pulse {
+  .demo-spotlight-pulse::after {
     animation: none;
   }
   *,

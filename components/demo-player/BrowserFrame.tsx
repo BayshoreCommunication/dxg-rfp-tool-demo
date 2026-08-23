@@ -29,7 +29,7 @@ export default function BrowserFrame() {
           <Lock size={12} className="shrink-0 text-gray-soft" />
           <Logomark size={14} className="shrink-0" />
           <p className="truncate font-mono text-[11px] text-gray-soft">
-            app.rfpilot.com<span className="text-navy">{step.browserPath}</span>
+            av-rfpilot.com<span className="text-navy">{step.browserPath}</span>
           </p>
         </div>
 
