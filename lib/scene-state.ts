@@ -90,16 +90,19 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
     proposalCreated: true,
     analysisRequested: true,
   };
-  const sourcesReady: Partial<SceneState> = {
+  const informationReady: Partial<SceneState> = {
     ...conversationReady,
-    sourcesAdded: true,
-    ingestPhase: "ready",
     requirementsExtracted: true,
   };
   const questionReady: Partial<SceneState> = {
-    ...sourcesReady,
+    ...informationReady,
     clarificationChoiceId: "optional",
     clarificationApplied: true,
+  };
+  const evidenceBackedQuestionReady: Partial<SceneState> = {
+    ...questionReady,
+    sourcesAdded: true,
+    ingestPhase: "ready",
   };
 
   switch (stepNumber) {
@@ -109,7 +112,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
     case 3:
       return { ...initialSceneState, ...conversationReady };
     case 4:
-      return { ...initialSceneState, ...sourcesReady };
+      return { ...initialSceneState, ...informationReady };
     case 5:
       return { ...initialSceneState, ...questionReady };
     case 6:
@@ -122,7 +125,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
     case 7:
       return {
         ...initialSceneState,
-        ...questionReady,
+        ...evidenceBackedQuestionReady,
         readinessReviewed: true,
         draftStatus: "complete",
         draftReviewed: true,
@@ -133,7 +136,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
     default:
       return {
         ...initialSceneState,
-        ...questionReady,
+        ...evidenceBackedQuestionReady,
         readinessReviewed: true,
         draftStatus: "complete",
         draftReviewed: true,
@@ -150,6 +153,7 @@ export type SceneAction =
   | { type: "add-sample-sources" }
   | { type: "set-ingest-phase"; phase: IngestPhase }
   | { type: "request-analysis" }
+  | { type: "continue-with-chat" }
   | { type: "extract-requirements" }
   | { type: "open-fact-citation"; factId: string }
   | { type: "close-fact-citation" }
@@ -184,6 +188,8 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
       return { ...state, ingestPhase: action.phase };
     case "request-analysis":
       return { ...state, proposalCreated: true, analysisRequested: true };
+    case "continue-with-chat":
+      return { ...state, requirementsExtracted: true };
     case "extract-requirements":
       return state.sourcesAdded && state.ingestPhase === "ready"
         ? { ...state, requirementsExtracted: true }

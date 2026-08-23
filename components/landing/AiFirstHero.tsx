@@ -53,6 +53,7 @@ function JourneyCard({
 
   return (
     <motion.article
+      data-testid="hero-journey-card"
       variants={entrance}
       initial="hidden"
       animate="visible"
@@ -170,16 +171,16 @@ function AiJourney() {
               <span>Requirement</span>
               <span className="text-right">Source</span>
             </div>
-            {proposalRequirements.map(([id, requirement, source], index) => (
+            {proposalRequirements.map(([id, requirement, source]) => (
               <motion.div
                 key={id}
                 initial={false}
-                animate={{ opacity: submitted || index === 0 ? 1 : 0.72 }}
+                animate={{ opacity: 1 }}
                 className="grid grid-cols-[42px_1fr_58px] gap-2 border-t border-slate-100 py-2 text-[11px] leading-4"
               >
-                <span className="font-bold text-gray-soft">{id}</span>
+                <span className="font-bold text-slate-800">{id}</span>
                 <span className="font-semibold text-navy">{requirement}</span>
-                <span className="h-fit rounded-md bg-brand-tint px-1.5 py-1 text-right text-[9px] font-extrabold text-brand-deep">
+                <span className="h-fit rounded-md bg-brand-tint px-1.5 py-1 text-right text-[9px] font-extrabold text-[#003b5a]">
                   {source}
                 </span>
               </motion.div>
@@ -300,14 +301,14 @@ function EvidenceProof() {
                     transition={{ duration: 0.35, delay: reduceMotion ? 0 : index * 0.07 }}
                     className="grid grid-cols-[28px_minmax(0,1fr)_44px] gap-2 px-3 py-3 text-xs sm:grid-cols-[34px_minmax(0,1fr)_56px] sm:px-4 sm:py-4"
                   >
-                    <span className="font-extrabold text-gray-soft">{id}</span>
+                    <span className="font-extrabold text-slate-800">{id}</span>
                     <div className="min-w-0">
                       <p className="font-semibold leading-5 text-navy">{requirement}</p>
                       <span className="mt-1 inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
                         {answer}
                       </span>
                     </div>
-                    <span className="h-fit rounded-md border border-brand/30 bg-brand-tint px-1.5 py-1 text-center text-[10px] font-extrabold text-brand-deep">
+                    <span className="h-fit rounded-md border border-brand/30 bg-brand-tint px-1.5 py-1 text-center text-[10px] font-extrabold text-[#003b5a]">
                       {source}
                     </span>
                   </motion.div>
@@ -390,7 +391,7 @@ export default function AiFirstHero() {
             </motion.p>
             <motion.h1
               variants={entrance}
-              className="mt-4 max-w-2xl text-balance text-[40px] font-extrabold leading-[0.98] tracking-[-0.045em] text-navy sm:text-[56px] lg:text-[54px] xl:text-[58px]"
+              className="mt-4 max-w-2xl text-balance text-[38px] font-extrabold leading-[0.98] tracking-[-0.045em] text-navy sm:text-[52px] lg:text-[50px] xl:text-[54px]"
             >
               Turn your ideas into a defensible RFP.
             </motion.h1>

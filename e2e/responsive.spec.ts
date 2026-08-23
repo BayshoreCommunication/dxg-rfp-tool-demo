@@ -93,9 +93,9 @@ const comparisonTabs = [
 const stepAnchors: Record<number, string> = {
   1: "dashboard-create-proposal",
   2: "assistant-send-brief",
-  3: "sources-use-samples",
+  3: "assistant-continue-from-chat",
   4: "clarification-option-optional",
-  5: "proposal-generate-draft",
+  5: "proposal-check-readiness",
   6: "review-generated-draft",
   7: "responses-compare",
   8: "comparison-inspect-backup-stream",
@@ -346,6 +346,7 @@ for (const viewport of viewports) {
     };
 
     test("the entire landing page reflows without clipping", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
       await waitForFonts(page);
 
@@ -498,6 +499,14 @@ for (const viewport of viewports) {
           }
 
           if (stepNumber === 5) {
+            await activate(page.getByTestId("check-readiness"));
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "proposal-generate-draft",
+              "readiness checked",
+            );
             const generateDraft = page.getByTestId("review-final-proposal");
             await activate(generateDraft);
             await expect(generateDraft).toHaveAttribute("aria-busy", "true");
@@ -677,15 +686,12 @@ test("responsive modes switch at their intended boundaries", async ({ page }) =>
     await page.goto("/");
     await waitForFonts(page);
 
-    // The landing nav is present at every width but only shown from `md` up;
-    // below that the header falls back to the logo.
+    // The simplified landing header intentionally keeps only the logo and waitlist CTA.
     const landingNav = page.getByRole("navigation", {
       name: "Primary navigation",
       includeHidden: true,
     });
-    await expect(landingNav).toHaveCount(1);
-    if (width >= 768) await expect(landingNav).toBeVisible();
-    else await expect(landingNav).toBeHidden();
+    await expect(landingNav).toHaveCount(0);
     await page.goto("/demo/northstar?step=8");
     await waitForFonts(page);
     const productNav = page.getByRole("navigation", {

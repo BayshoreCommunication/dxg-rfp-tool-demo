@@ -15,6 +15,7 @@ import { useEffect } from "react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
+import ProposalJourney from "@/components/product-shell/ProposalJourney";
 import {
   clarification,
   northstarEvent,
@@ -45,6 +46,11 @@ export default function ReadinessScene() {
     (option) => option.id === scene.clarificationChoiceId,
   );
 
+  const checkReadiness = () => {
+    if (scene.readinessReviewed) return;
+    dispatchScene({ type: "review-readiness" });
+  };
+
   useEffect(() => {
     if (phase === "explore" && step.number === 5 && scene.draftStatus === "complete") {
       goToStep(6);
@@ -52,7 +58,7 @@ export default function ReadinessScene() {
   }, [goToStep, phase, scene.draftStatus, step.number]);
 
   const generateDraft = () => {
-    if (generating || draftComplete) return;
+    if (!scene.readinessReviewed || generating || draftComplete) return;
     dispatchScene({ type: "request-draft" });
     completeInteraction("readiness.generate-draft");
   };
@@ -75,6 +81,10 @@ export default function ReadinessScene() {
         </button>
       }
     >
+      <ProposalJourney
+        active="guidance"
+        complete={["information", "questions"]}
+      />
       <div className="grid min-h-[620px] grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section
           aria-label="AI assistant conversation"
@@ -114,10 +124,33 @@ export default function ReadinessScene() {
               ))}
             </dl>
             <p className="mt-2.5 text-xs text-slate-500">
-              9 details captured from your sources and answers.
+              9 details captured from your {scene.sourcesAdded ? "sources and answers" : "conversation and answers"}.
             </p>
           </div>
 
+          {!scene.readinessReviewed ? (
+            <div className="mt-4 w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#087f69]">
+                See Guidance
+              </p>
+              <h2 className="mt-1 text-lg font-extrabold text-slate-900">
+                Check whether the proposal is ready for vendors
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                The check separates required items, assumptions, and open questions. It does not change the proposal or publish anything.
+              </p>
+              <button
+                type="button"
+                data-demo-anchor="proposal-check-readiness"
+                data-testid="check-readiness"
+                onClick={checkReadiness}
+                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#087f69] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#066b5a] sm:w-auto"
+              >
+                <ShieldCheck size={14} aria-hidden />
+                Check readiness
+              </button>
+            </div>
+          ) : (
           <div className="mt-4 w-full max-w-3xl rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-emerald-900">
@@ -236,14 +269,9 @@ export default function ReadinessScene() {
                     ? "Draft ready"
                     : "Generate proposal draft"}
               </button>
-              <button
-                type="button"
-                disabled
-                title="Readiness check already complete"
-                className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 text-xs font-semibold text-emerald-700 sm:w-auto"
-              >
-                Readiness complete
-              </button>
+              <span className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-4 text-xs font-semibold text-emerald-700 sm:w-auto">
+                <Check size={14} aria-hidden /> Readiness complete
+              </span>
               <button
                 type="button"
                 disabled
@@ -254,6 +282,7 @@ export default function ReadinessScene() {
               </button>
             </div>
           </div>
+          )}
 
           {generating ? (
             <div
@@ -306,14 +335,22 @@ export default function ReadinessScene() {
                 <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-100">
                   AI workspace
                 </p>
-                <p className="mt-1 text-sm font-bold">Ready to draft</p>
+                <p className="mt-1 text-sm font-bold">
+                  {scene.readinessReviewed ? "Ready to draft" : "Ready for guidance"}
+                </p>
                 <p className="mt-1 text-xs leading-5 text-cyan-50/80">
-                  Your confirmed context is ready.
+                  {scene.readinessReviewed
+                    ? "The readiness result is ready to review."
+                    : "Check what needs attention before drafting."}
                 </p>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
-              {[["Sources", "2"], ["Captured", "9"], ["Questions", "0"]].map(
+              {[
+                ["Sources", scene.sourcesAdded ? "2" : "0"],
+                ["Details", "9"],
+                ["Open", "0"],
+              ].map(
                 ([label, value]) => (
                   <div key={label} className="rounded-xl border border-white/20 bg-white/10 p-2">
                     <p className="text-[9px] uppercase tracking-wide text-cyan-100/80">{label}</p>
@@ -326,24 +363,35 @@ export default function ReadinessScene() {
               <span className="h-2 w-2 rounded-full bg-emerald-300" />
               Secure proposal context is ready
             </p>
+            <p className="mt-2 text-[10px] leading-4 text-cyan-50/75">
+              Details are confirmed proposal facts from the conversation, notes, or files.
+            </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="text-sm font-bold text-slate-900">Sources</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Files used for this proposal</p>
-            <div className="mt-3 space-y-2">
-              {northstarSources.map((source) => (
-                <div key={source.id} className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5">
-                  <FileText size={15} className="mt-0.5 shrink-0 text-[#087f69]" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-slate-700">{source.fileName}</p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[10px] text-emerald-700">
-                      <Check size={10} aria-hidden /> Ready
-                    </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {scene.sourcesAdded ? "Files used for this proposal" : "Optional evidence"}
+            </p>
+            {scene.sourcesAdded ? (
+              <div className="mt-3 space-y-2">
+                {northstarSources.map((source) => (
+                  <div key={source.id} className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5">
+                    <FileText size={15} className="mt-0.5 shrink-0 text-[#087f69]" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-slate-700">{source.fileName}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-[10px] text-emerald-700">
+                        <Check size={10} aria-hidden /> Ready
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-[11px] leading-4 text-slate-500">
+                No files attached. The draft can continue from the conversation, and evidence can be added later.
+              </p>
+            )}
             <button
               type="button"
               disabled

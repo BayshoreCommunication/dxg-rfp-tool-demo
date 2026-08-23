@@ -94,7 +94,7 @@ export const northstarTour: Tour = {
   subtitle: "From event brief to decision-ready RFP",
   welcome: {
     title: "Create a vendor-ready proposal with AI",
-    body: "Start with a plain-language event brief, add source files, answer only the questions that matter, and review a cited draft before anything is published.",
+    body: "Start with a plain-language event description. Add files only when they are useful, answer the questions that matter, and review the detailed proposal before anything is published.",
     primaryCta: "Start tour",
     secondaryCta: "Explore on my own",
   },
@@ -127,9 +127,9 @@ export const northstarTour: Tour = {
       scene: "sources",
       navId: "proposals",
       browserPath: "/proposals/add-new-proposal",
-      eyebrow: "Step 2 · New proposal",
+      eyebrow: "Step 2 · Provide Information",
       title: "Describe the event in your own words",
-      body: "Proposal creation starts like a conversation. A realistic Northstar brief is prepared in the composer—send it to create the draft workspace.",
+      body: "Proposal creation starts like a conversation. Files are optional: this plain-language description is enough to open the workspace.",
       actionHint: "Send the event brief",
       requiredInteraction: "sources.send-brief",
       anchor: () => "assistant-send-brief",
@@ -142,23 +142,25 @@ export const northstarTour: Tour = {
       scene: "requirements",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 3 · Sources",
-      title: "Ground the conversation in real source files",
+      eyebrow: "Step 3 · Provide Information",
+      title: "Continue from chat or add optional evidence",
       body: (state) =>
         state.sourcesAdded
           ? state.ingestPhase === "ready"
-            ? "The brief and venue addendum are scanned and ready. Extract their requirements into proposal context."
+            ? "The optional brief and venue addendum are ready. Extract their requirements with the source attached."
             : "RFPilot is securely scanning and reading the attached sources."
-          : "The workspace keeps the conversation, proposal context, sources, and suggested next actions together. Add the two sample source files.",
+          : "Choose Use what I’ve told you to continue from the conversation alone, or add the sample files to see cited extraction. Both paths create a proposal.",
       actionHint: (state) =>
         state.sourcesAdded
           ? state.ingestPhase === "ready"
             ? "Click Extract requirements"
             : "Wait for the sources to finish"
-          : "Click Use sample files",
-      requiredInteraction: "requirements.extract",
+          : "Choose a conversation-only or evidence-backed path",
+      requiredInteraction: "requirements.continue",
       anchor: (state) =>
-        state.sourcesAdded ? "assistant-extract-requirements" : "sources-use-samples",
+        state.sourcesAdded
+          ? "assistant-extract-requirements"
+          : "assistant-continue-from-chat",
       placement: "auto",
       advance: "auto",
     },
@@ -168,7 +170,7 @@ export const northstarTour: Tour = {
       scene: "clarification",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 4 · Guided question",
+      eyebrow: "Step 4 · Answer Key Questions",
       title: "Answer only what the draft still needs",
       body: (state) =>
         state.clarificationChoiceId
@@ -192,16 +194,23 @@ export const northstarTour: Tour = {
       scene: "readiness",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 5 · Generate draft",
-      title: "Turn captured context into a reviewable draft",
+      eyebrow: "Step 5 · See Guidance",
+      title: "Check readiness before generating the draft",
       body: (state) =>
         state.draftStatus === "generating"
           ? "RFPilot is building cited sections from the latest confirmed answers and sources."
-          : "Review the captured details and completeness, then ask RFPilot to generate the proposal draft. It will not overwrite or publish anything automatically.",
+          : state.readinessReviewed
+            ? "The readiness check separates confirmed details, assumptions, and open questions. Now create the reviewable draft."
+            : "Run the same readiness check used in the product before publishing. It shows what is ready, what needs attention, and what remains an assumption.",
       actionHint: (state) =>
-        state.draftStatus === "generating" ? "Generating the draft" : "Click Generate proposal draft",
+        state.draftStatus === "generating"
+          ? "Generating the draft"
+          : state.readinessReviewed
+            ? "Click Generate proposal draft"
+            : "Click Check readiness",
       requiredInteraction: "readiness.generate-draft",
-      anchor: () => "proposal-generate-draft",
+      anchor: (state) =>
+        state.readinessReviewed ? "proposal-generate-draft" : "proposal-check-readiness",
       placement: "auto",
       advance: "auto",
     },
@@ -211,14 +220,14 @@ export const northstarTour: Tour = {
       scene: "publish",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 6 · Review and publish",
-      title: "Review the generated artifact before publishing",
+      eyebrow: "Step 6 · Review the Draft / Publish",
+      title: "Review the eight-section builder before publishing",
       body: (state) =>
         state.published
           ? "Published and live. Vendors can submit, but nothing has been selected. Open the responses that came back."
           : state.draftReviewed
             ? "The draft is open for final review. Publishing remains a separate, explicit human action."
-            : "The proposal draft is ready with cited sections. Review and edit the generated artifact before moving to final publish controls.",
+            : "The proposal draft now follows the real eight-section Advanced production builder. Review its fields and per-field AI controls before final validation.",
       actionHint: (state) =>
         state.published
           ? "Click View vendor responses"

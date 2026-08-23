@@ -32,17 +32,12 @@ test("completes the whole guided tour through the required interactions", async 
   await page.getByTestId("assistant-send-brief").click();
   await expect(page.getByRole("status")).toContainText("Proposal workspace prepared");
 
-  // Step 3 — grounded source extraction
+  // Step 3 — choose the conversation-only path; files remain optional
   await expect(callout).toContainText("3 of 9");
   await expect(next).toBeDisabled();
-  await page.getByTestId("use-sample-files").click();
-  await expect(page.getByTestId("source-brief")).toBeVisible();
-  await expect(page.getByTestId("source-addendum")).toBeVisible();
-  const extract = page.getByTestId("extract-requirements");
-  await expect(extract).toBeEnabled();
-  await expect(callout).toContainText("Click Extract requirements");
-  await extract.click();
-  await expect(page.getByTestId("fact-union-labor")).toBeVisible();
+  await expect(callout).toContainText("conversation-only or evidence-backed path");
+  await expect(page.getByText(/Files and notes are optional/i)).toBeVisible();
+  await page.getByTestId("continue-from-chat").click();
 
   // Step 4 — clarification
   await expect(callout).toContainText("4 of 9");
@@ -56,10 +51,12 @@ test("completes the whole guided tour through the required interactions", async 
 
   // Step 5 — Generate Draft
   await expect(callout).toContainText("5 of 9");
+  await page.getByTestId("check-readiness").click();
   await expect(page.getByRole("progressbar", { name: "Proposal completeness" })).toHaveAttribute(
     "aria-valuenow",
     "86",
   );
+  await expect(page.getByText("Readiness complete")).toBeVisible();
   const generateDraft = page.getByTestId("review-final-proposal");
   await expect(generateDraft).toContainText("Generate proposal draft");
   await generateDraft.click();
@@ -71,9 +68,9 @@ test("completes the whole guided tour through the required interactions", async 
   // Step 6 — review the generated artifact, then publish
   await expect(callout).toContainText("6 of 9");
   await expect(page.getByTestId("generated-draft")).toBeVisible();
-  await expect(page.getByTestId("draft-section-overview")).toContainText("Event overview");
-  await expect(page.getByTestId("draft-section-requirements")).toContainText(
-    "Production requirements",
+  await expect(page.getByTestId("draft-section-overview")).toContainText("Event Overview");
+  await expect(page.getByTestId("draft-section-rooms")).toContainText(
+    "Room Specifications",
   );
   await page.getByTestId("review-generated-draft").click();
   await expect(callout).toContainText("Click Publish proposal, then confirm");

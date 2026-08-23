@@ -134,7 +134,7 @@ export const sourceById = (id: string): DemoSource | undefined =>
   northstarSources.find((source) => source.id === id);
 
 export const prefilledPrompt =
-  "Build an RFP for the Northstar Leadership Summit from these files.";
+  "Create an RFP for the Northstar Leadership Summit, a three-day hybrid leadership event in Chicago.";
 
 /* ------------------------------------------------------------------ */
 /* Step 3 — cited requirements                                         */

@@ -167,6 +167,18 @@ describe("required-interaction gating", () => {
     await expectStep(4);
   });
 
+  it("lets the visitor continue from chat without attaching files", async () => {
+    const { user } = renderPlayer({ kind: "step", stepNumber: 3 });
+
+    await expectStep(3);
+    expect(callout()).toHaveTextContent("conversation-only or evidence-backed path");
+    expect(screen.getByText(/Files and notes are optional/i)).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("continue-from-chat"));
+    await expectStep(4);
+    expect(await screen.findByText(/No files attached/i)).toBeInTheDocument();
+  });
+
   it("requires the interaction again after stepping back", async () => {
     const { user } = renderPlayer({ kind: "step", stepNumber: 1 });
 
@@ -198,6 +210,10 @@ describe("scene continuity", () => {
     const { user } = renderPlayer({ kind: "step", stepNumber: 5 });
 
     await expectStep(5);
+    expect(screen.getByTestId("check-readiness")).toBeInTheDocument();
+    expect(screen.queryByTestId("review-final-proposal")).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("check-readiness"));
     const generate = screen.getByTestId("review-final-proposal");
     expect(generate).toHaveTextContent("Generate proposal draft");
 
@@ -210,7 +226,7 @@ describe("scene continuity", () => {
     await expectStep(6);
     expect(await screen.findByTestId("generated-draft")).toBeInTheDocument();
     expect(screen.getByTestId("draft-section-overview")).toBeInTheDocument();
-    expect(screen.getByTestId("draft-section-requirements")).toBeInTheDocument();
+    expect(screen.getByTestId("draft-section-rooms")).toBeInTheDocument();
   });
 
   it("reviews the generated draft and only publishes after explicit confirmation", async () => {

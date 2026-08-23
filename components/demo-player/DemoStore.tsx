@@ -174,6 +174,11 @@ export function DemoProvider({
     (stepNumber: number) => {
       const clamped = Math.min(Math.max(stepNumber, 1), totalSteps);
       const destinationState = sceneStateForStep(clamped);
+      if (clamped >= 4 && scene.sourcesAdded) {
+        destinationState.sourcesAdded = true;
+        destinationState.ingestPhase = "ready";
+        destinationState.requirementsExtracted = true;
+      }
       if (clamped >= 5 && scene.clarificationChoiceId) {
         destinationState.clarificationChoiceId = scene.clarificationChoiceId;
         destinationState.clarificationApplied = true;
@@ -188,7 +193,7 @@ export function DemoProvider({
       setPhase((current) => (current === "explore" ? "explore" : "touring"));
       syncUrl({ kind: "step", stepNumber: clamped });
     },
-    [scene.clarificationChoiceId, syncUrl, totalSteps],
+    [scene.clarificationChoiceId, scene.sourcesAdded, syncUrl, totalSteps],
   );
 
   const isCurrentStepComplete = completedSteps.includes(step.number);

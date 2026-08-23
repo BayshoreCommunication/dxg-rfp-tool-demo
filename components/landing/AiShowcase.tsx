@@ -385,12 +385,27 @@ function ConversationAssistant({ thinking }: { thinking: boolean }) {
 function AnimatedAssistantDemo() {
   const stageRef = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
+  const [hasMounted, setHasMounted] = useState(false);
+  const [mediaReducedMotion, setMediaReducedMotion] = useState(false);
   const isInView = useInView(stageRef, { amount: 0.35, once: true });
   const [cycle, setCycle] = useState(0);
   const [phase, setPhase] = useState<AssistantDemoPhase>("welcome");
 
   useEffect(() => {
-    if (shouldReduceMotion) {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setMediaReducedMotion(query.matches);
+      setHasMounted(true);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  const reduceMotion = hasMounted && (Boolean(shouldReduceMotion) || mediaReducedMotion);
+
+  useEffect(() => {
+    if (reduceMotion) {
       const reducedMotionTimer = window.setTimeout(() => setPhase("answer"), 0);
       return () => window.clearTimeout(reducedMotionTimer);
     }
@@ -408,10 +423,11 @@ function AnimatedAssistantDemo() {
       timers.forEach((timer) => window.clearTimeout(timer));
       window.clearTimeout(repeatTimer);
     };
-  }, [cycle, isInView, shouldReduceMotion]);
+  }, [cycle, isInView, reduceMotion]);
 
-  const showWelcome = phase === "welcome" || phase === "targeting";
-  const showConversation = phase === "thinking" || phase === "answer";
+  const visiblePhase: AssistantDemoPhase = reduceMotion ? "answer" : phase;
+  const showWelcome = visiblePhase === "welcome" || visiblePhase === "targeting";
+  const showConversation = visiblePhase === "thinking" || visiblePhase === "answer";
 
   return (
     <div className="bg-[#f5f9fc] p-3 sm:p-5 lg:p-6" data-testid="ai-showcase">
@@ -423,7 +439,7 @@ function AnimatedAssistantDemo() {
       <div
         ref={stageRef}
         data-testid="ai-assistant-stage"
-        data-ai-demo-state={phase}
+        data-ai-demo-state={visiblePhase}
         data-ai-demo-cycle={cycle}
         aria-hidden="true"
         className="relative mx-auto min-h-[560px] max-w-4xl overflow-hidden rounded-[1.75rem] border border-slate-200 bg-[radial-gradient(circle_at_72%_24%,rgba(47,198,245,0.16),transparent_28%),linear-gradient(145deg,#ffffff_0%,#f3f8fc_58%,#eef7fb_100%)] shadow-[0_30px_72px_-52px_rgba(0,75,112,0.72)] sm:min-h-[580px]"
@@ -457,12 +473,12 @@ function AnimatedAssistantDemo() {
           data-testid="ai-assistant-demo"
           initial={false}
           animate={{
-            y: phase === "targeting" ? -4 : 0,
-            scale: phase === "targeting" ? 1.008 : phase === "answer" ? 1.004 : 1,
+            y: visiblePhase === "targeting" ? -4 : 0,
+            scale: visiblePhase === "targeting" ? 1.008 : visiblePhase === "answer" ? 1.004 : 1,
             boxShadow:
-              phase === "thinking"
+              visiblePhase === "thinking"
                 ? "0 30px 74px -28px rgba(0, 138, 210, 0.42)"
-                : phase === "answer"
+                : visiblePhase === "answer"
                   ? "0 32px 78px -28px rgba(8, 127, 105, 0.36)"
                   : "0 28px 65px -30px rgba(15, 23, 42, 0.38)",
           }}
@@ -472,14 +488,14 @@ function AnimatedAssistantDemo() {
           <AssistantTopbar showBrand={showConversation} />
           <AnimatePresence mode="wait" initial={false}>
             {showWelcome ? (
-              <WelcomeAssistant targeting={phase === "targeting"} />
-            ) : phase === "composing" ? (
+              <WelcomeAssistant targeting={visiblePhase === "targeting"} />
+            ) : visiblePhase === "composing" ? (
               <WelcomeAssistant targeting={false} />
             ) : (
-              <ConversationAssistant thinking={phase === "thinking"} />
+              <ConversationAssistant thinking={visiblePhase === "thinking"} />
             )}
           </AnimatePresence>
-          <AssistantComposer composing={phase === "composing"} />
+          <AssistantComposer composing={visiblePhase === "composing"} />
         </motion.div>
       </div>
     </div>

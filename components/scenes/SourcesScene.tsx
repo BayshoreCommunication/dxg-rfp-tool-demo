@@ -108,7 +108,7 @@ export default function SourcesScene() {
             <div className="flex items-center gap-1 border-t border-slate-100 pt-2">
               <span
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-400"
-                title="Attach a file in the next step"
+                title="Attach an optional file in the next step"
                 aria-hidden
               >
                 <Paperclip size={17} />

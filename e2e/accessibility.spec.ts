@@ -36,6 +36,12 @@ test("the landing page has no detectable accessibility violations", async ({ pag
   // before sampling. (Frames below the fold stay unloaded by design — waiting
   // on every image would never resolve.)
   await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => {
+    const cards = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-testid="hero-journey-card"]'),
+    );
+    return cards.length === 3 && cards.every((card) => getComputedStyle(card).opacity === "1");
+  });
   const results = await scan(page, DECORATIVE);
   expect(results.violations).toEqual([]);
 });
@@ -43,6 +49,7 @@ test("the landing page has no detectable accessibility violations", async ({ pag
 test("the welcome screen has no detectable accessibility violations", async ({ page }) => {
   await page.goto("/demo/northstar");
   await expect(page.getByTestId("welcome-card")).toBeVisible();
+  await expect(page.getByTestId("welcome-card")).toHaveCSS("opacity", "1");
   const results = await scan(page);
   expect(results.violations).toEqual([]);
 });
@@ -50,6 +57,7 @@ test("the welcome screen has no detectable accessibility violations", async ({ p
 test("the guided demo has no detectable accessibility violations mid-tour", async ({ page }) => {
   await page.goto("/demo/northstar?step=8");
   await expect(page.getByTestId("tour-callout")).toBeVisible();
+  await expect(page.getByTestId("tour-callout")).toHaveCSS("opacity", "1");
   const results = await scan(page);
   expect(results.violations).toEqual([]);
 });
@@ -96,20 +104,23 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("tour-callout")).toContainText("3 of 9");
 
-  expect(await pressUntilFocused("use-sample-files")).toBe(true);
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("extract-requirements")).toBeEnabled();
-
-  expect(await pressUntilFocused("extract-requirements")).toBe(true);
+  expect(await pressUntilFocused("continue-from-chat")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("tour-callout")).toContainText("4 of 9");
+  await expect(page.getByTestId("clarification-option-optional")).toBeVisible();
 
-  expect(await pressUntilFocused("clarification-option-optional")).toBe(true);
+  expect(await pressUntilFocused("clarification-option-include")).toBe(true);
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByTestId("clarification-option-optional").getByRole("radio"),
+  ).toBeFocused();
   await page.keyboard.press("Space");
   expect(await pressUntilFocused("clarification-apply")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("tour-callout")).toContainText("5 of 9");
 
+  expect(await pressUntilFocused("check-readiness")).toBe(true);
+  await page.keyboard.press("Enter");
   expect(await pressUntilFocused("review-final-proposal")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("draft-progress-card")).toBeVisible();

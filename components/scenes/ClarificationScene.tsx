@@ -11,6 +11,7 @@ import {
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
+import ProposalJourney from "@/components/product-shell/ProposalJourney";
 import { clarification, northstarEvent, northstarSources } from "@/data/northstar";
 import { cn } from "@/lib/cn";
 
@@ -43,6 +44,7 @@ export default function ClarificationScene() {
         </button>
       }
     >
+      <ProposalJourney active="questions" complete={["information"]} />
       <div className="grid min-h-[620px] grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section
           aria-labelledby="guided-question-title"
@@ -70,7 +72,9 @@ export default function ClarificationScene() {
               {clarification.question}
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">
-              {clarification.context}
+              {scene.sourcesAdded
+                ? clarification.context
+                : "Your event description does not say whether breakout recording belongs in the base scope. RFPilot keeps the decision open instead of guessing."}
             </p>
 
             <fieldset className="mt-4" disabled={applied}>
@@ -182,7 +186,11 @@ export default function ClarificationScene() {
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
-              {[["Sources", "2"], ["Captured", "9"], ["Questions", applied ? "0" : "1"]].map(([label, value]) => (
+              {[
+                ["Sources", scene.sourcesAdded ? "2" : "0"],
+                ["Details", "9"],
+                ["Open", applied ? "0" : "1"],
+              ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-white/15 bg-white/10 p-2.5">
                   <p className="text-[9px] uppercase tracking-wide text-cyan-50">{label}</p>
                   <p className="mt-1 text-base font-extrabold">{value}</p>
@@ -193,19 +201,31 @@ export default function ClarificationScene() {
               <span className="h-2 w-2 rounded-full bg-emerald-300" />
               Secure proposal context is ready
             </p>
+            <p className="mt-2 text-[10px] leading-4 text-cyan-50/75">
+              Details are confirmed proposal facts. Open counts decisions still waiting for your answer.
+            </p>
           </section>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="text-sm font-extrabold text-slate-900">Sources</h2>
-            <ul className="mt-3 space-y-2">
-              {northstarSources.map((source) => (
-                <li key={source.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5">
-                  <FileText size={15} className="shrink-0 text-[#008ad2]" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{source.fileName}</span>
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700">ready</span>
-                </li>
-              ))}
-            </ul>
+            {scene.sourcesAdded ? (
+              <ul className="mt-3 space-y-2">
+                {northstarSources.map((source) => (
+                  <li key={source.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5">
+                    <FileText size={15} className="shrink-0 text-[#008ad2]" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{source.fileName}</span>
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700">ready</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
+                <p className="text-xs font-semibold text-slate-700">No files attached</p>
+                <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                  This proposal started from the conversation. Evidence can be added later.
+                </p>
+              </div>
+            )}
           </section>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

@@ -63,29 +63,6 @@ export default function LandingPage() {
           <Link href="/" aria-label="RFPilot home">
             <RfpilotWordmark />
           </Link>
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-7 md:flex"
-          >
-            <a
-              href="#workflow"
-              className="text-sm font-bold text-gray transition-colors hover:text-brand-deep"
-            >
-              How it works
-            </a>
-            <Link
-              href="/demo/northstar"
-              className="text-sm font-bold text-gray transition-colors hover:text-brand-deep"
-            >
-              Interactive demo
-            </Link>
-            <a
-              href="#faq"
-              className="text-sm font-bold text-gray transition-colors hover:text-brand-deep"
-            >
-              FAQ
-            </a>
-          </nav>
           <div className="flex items-center gap-2">
             <a
               href="#waitlist"

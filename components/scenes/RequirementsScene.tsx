@@ -12,6 +12,7 @@ import {
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
+import ProposalJourney from "@/components/product-shell/ProposalJourney";
 import Drawer from "@/components/ui/Drawer";
 import {
   extractedFacts,
@@ -25,7 +26,7 @@ import type { IngestPhase } from "@/lib/scene-state";
 const phaseCopy: Record<IngestPhase, { label: string; detail: string }> = {
   idle: {
     label: "No sources yet",
-    detail: "Add the Northstar planning files to get started.",
+    detail: "Continue from chat, or add files when evidence is useful.",
   },
   scanning: {
     label: "Scanning files",
@@ -78,7 +79,13 @@ export default function RequirementsScene() {
   const extractRequirements = () => {
     if (!sourcesReady || extracted) return;
     dispatchScene({ type: "extract-requirements" });
-    completeInteraction("requirements.extract");
+    completeInteraction("requirements.continue");
+  };
+
+  const continueFromChat = () => {
+    if (scene.sourcesAdded || extracted) return;
+    dispatchScene({ type: "continue-with-chat" });
+    completeInteraction("requirements.continue");
   };
 
   const openCitation = (factId: string) => {
@@ -96,8 +103,10 @@ export default function RequirementsScene() {
       }
     : extracted
       ? {
-          title: "Requirements ready",
-          detail: "Cited proposal details are ready to review.",
+          title: "Proposal details ready",
+          detail: scene.sourcesAdded
+            ? "Cited proposal details are ready to review."
+            : "Conversation details are ready; evidence can be added later.",
         }
       : sourcesReady
         ? {
@@ -116,6 +125,7 @@ export default function RequirementsScene() {
       subtitle="AI assistant"
       headerMode="workspace"
     >
+      <ProposalJourney active="information" />
       <div className="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
         <section
           aria-label="Proposal conversation"
@@ -142,8 +152,8 @@ export default function RequirementsScene() {
                     <strong className="font-semibold text-slate-900">
                       {northstarEvent.title}
                     </strong>
-                    . Add the planning brief and venue addendum in Sources, then I can
-                    extract each requirement with its evidence attached.
+                    . Continue from this conversation now, or add the planning brief and
+                    venue addendum if you want each extracted requirement linked to evidence.
                   </p>
                 </div>
               </li>
@@ -171,7 +181,24 @@ export default function RequirementsScene() {
                 </li>
               ) : null}
 
-              {extracted ? (
+              {extracted && !scene.sourcesAdded ? (
+                <li className="flex items-start gap-2.5 sm:gap-3">
+                  <AssistantAvatar />
+                  <article className="min-w-0 max-w-3xl flex-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800">
+                      Conversation path
+                    </p>
+                    <h2 className="mt-1 text-base font-extrabold text-slate-900">
+                      Ready without files
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-700">
+                      I’ll use the event description and your confirmed answers to build the proposal. You can attach files or notes later when evidence is useful.
+                    </p>
+                  </article>
+                </li>
+              ) : null}
+
+              {extracted && scene.sourcesAdded ? (
                 <li className="flex items-start gap-2.5 sm:gap-3">
                   <AssistantAvatar />
                   <article className="min-w-0 max-w-3xl flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -292,13 +319,13 @@ export default function RequirementsScene() {
                 <dd className="mt-0.5 text-sm font-bold">{scene.sourcesAdded ? 2 : 0}</dd>
               </div>
               <div className="rounded-xl border border-white/15 bg-white/10 p-2">
-                <dt className="text-[9px] uppercase tracking-wide text-cyan-50">Captured</dt>
+                <dt className="text-[9px] uppercase tracking-wide text-cyan-50">Details</dt>
                 <dd className="mt-0.5 text-sm font-bold">
                   {extracted ? extractedFacts.length : 0}
                 </dd>
               </div>
               <div className="rounded-xl border border-white/15 bg-white/10 p-2">
-                <dt className="text-[9px] uppercase tracking-wide text-cyan-50">Questions</dt>
+                <dt className="text-[9px] uppercase tracking-wide text-cyan-50">Open</dt>
                 <dd className="mt-0.5 text-sm font-bold">{extracted ? 1 : 0}</dd>
               </div>
             </dl>
@@ -309,6 +336,9 @@ export default function RequirementsScene() {
                 aria-hidden
               />
               {ingestBusy ? "AI is actively working" : "Secure proposal context is ready"}
+            </p>
+            <p className="mt-2 text-[10px] leading-4 text-cyan-50/75">
+              Details are confirmed proposal facts from the conversation, notes, or files. Open shows questions that still need a decision.
             </p>
           </section>
 
@@ -346,7 +376,7 @@ export default function RequirementsScene() {
               </ul>
             ) : (
               <p className="mt-3 text-xs text-slate-500">
-                No sources yet. Add a file or notes to get started.
+                No sources yet. Continue from the conversation, or add a file or notes for source-linked extraction.
               </p>
             )}
 
@@ -369,7 +399,10 @@ export default function RequirementsScene() {
             ) : null}
 
             <p role="status" aria-live="polite" className="mt-3 text-[11px] leading-4 text-slate-500">
-              {phaseCopy[phase].detail} Files are scanned and processed privately for this proposal.
+              {phaseCopy[phase].detail}{" "}
+              {scene.sourcesAdded
+                ? "Files are scanned and processed privately for this proposal."
+                : "Files are optional and can be attached later."}
             </p>
           </section>
 
@@ -383,8 +416,11 @@ export default function RequirementsScene() {
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled
-                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-400"
+                data-demo-anchor="assistant-continue-from-chat"
+                data-testid="continue-from-chat"
+                onClick={continueFromChat}
+                disabled={scene.sourcesAdded || extracted}
+                className="inline-flex min-h-11 items-center rounded-full border border-[#087f69] bg-[#087f69] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#066b5a] disabled:cursor-default disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
               >
                 Use what I&apos;ve told you
               </button>
@@ -412,6 +448,9 @@ export default function RequirementsScene() {
                 </button>
               ))}
             </div>
+            <p className="mt-3 text-[11px] leading-4 text-slate-500">
+              Files and notes are optional. Add them when you want source-linked extraction; otherwise continue from the conversation.
+            </p>
           </section>
         </aside>
       </div>

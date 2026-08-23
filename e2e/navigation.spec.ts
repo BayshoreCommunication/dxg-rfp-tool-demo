@@ -127,6 +127,7 @@ test.describe("player controls", () => {
     await page.goto("/demo/northstar?step=5");
     await page.getByTestId("explore-mode").click();
 
+    await page.getByTestId("check-readiness").click();
     await page.getByTestId("review-final-proposal").click();
     await expect(page.getByTestId("draft-progress-card")).toBeVisible();
     await expect(page.getByTestId("generated-draft")).toBeVisible();

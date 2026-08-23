@@ -18,7 +18,7 @@ export function RfpilotWordmark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <Logomark size={32} />
-      <span className="text-lg font-extrabold tracking-tight text-navy">RFPilot</span>
+      <span className="text-xl font-extrabold tracking-tight text-navy">RFPilot</span>
     </span>
   );
 }

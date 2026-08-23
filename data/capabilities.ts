@@ -9,8 +9,8 @@ export const useCases: Array<{ title: string; body: string }> = [
     body: "Describe the event in plain language and let the workspace open around it.",
   },
   {
-    title: "Nine-section builder",
-    body: "Event, venue, rooms, creative, recording, technical, evaluation, uploads, contact.",
+    title: "Eight-section builder",
+    body: "Event, venue, rooms, creative, technical, evaluation, uploads, and contact & publish.",
   },
   {
     title: "Basic and advanced modes",

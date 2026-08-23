@@ -23,7 +23,7 @@ describe("tour configuration", () => {
     expect(interactions).toEqual([
       "dashboard.create-proposal",
       "sources.send-brief",
-      "requirements.extract",
+      "requirements.continue",
       "clarification.apply",
       "readiness.generate-draft",
       "publish.view-responses",
@@ -67,9 +67,15 @@ describe("tour configuration", () => {
 
   it("moves the anchor as the scene progresses on multi-part steps", () => {
     const requirements = northstarTour.steps[2]!;
-    expect(requirements.anchor(initialSceneState)).toBe("sources-use-samples");
+    expect(requirements.anchor(initialSceneState)).toBe("assistant-continue-from-chat");
     expect(requirements.anchor({ ...initialSceneState, sourcesAdded: true })).toBe(
       "assistant-extract-requirements",
+    );
+
+    const readiness = northstarTour.steps[4]!;
+    expect(readiness.anchor(initialSceneState)).toBe("proposal-check-readiness");
+    expect(readiness.anchor({ ...initialSceneState, readinessReviewed: true })).toBe(
+      "proposal-generate-draft",
     );
 
     const publish = northstarTour.steps[5]!;
