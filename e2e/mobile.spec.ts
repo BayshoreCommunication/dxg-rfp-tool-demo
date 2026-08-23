@@ -16,7 +16,7 @@ const noHorizontalOverflow = async (page: import("@playwright/test").Page) => {
 test("the callout becomes a bottom sheet and never covers its target", async ({ page }) => {
   const targets = new Map([
     [1, "dashboard-create-proposal"],
-    [4, "clarification-option-optional"],
+    [4, "clarification-attendance"],
     [8, "comparison-inspect-backup-stream"],
   ]);
 

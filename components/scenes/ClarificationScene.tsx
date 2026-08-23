@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   FileText,
   PencilLine,
@@ -8,6 +10,7 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
+import type { MouseEvent } from "react";
 
 import { useDemo } from "@/components/demo-player/DemoStore";
 import ProductShell from "@/components/product-shell/ProductShell";
@@ -17,13 +20,38 @@ import { cn } from "@/lib/cn";
 
 export default function ClarificationScene() {
   const { scene, dispatchScene, completeInteraction } = useDemo();
+  const questionStep = scene.clarificationQuestionStep;
   const chosen = scene.clarificationChoiceId;
   const applied = scene.clarificationApplied;
 
+  const currentAnswered =
+    questionStep === 1
+      ? Boolean(scene.totalAttendance)
+      : questionStep === 2
+        ? Boolean(scene.eventStartDate && scene.eventEndDate)
+        : questionStep === 3
+          ? Boolean(scene.eventRoomCount)
+          : Boolean(chosen);
+
+  const advanceQuestion = () => {
+    if (!currentAnswered || questionStep >= 4) return;
+    dispatchScene({ type: "advance-clarification-question" });
+  };
+
   const apply = () => {
-    if (!chosen || applied) return;
+    if (!currentAnswered || questionStep !== 4 || applied) return;
     dispatchScene({ type: "apply-clarification" });
     completeInteraction("clarification.apply");
+  };
+
+  const openDatePicker = (event: MouseEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    if (typeof input.showPicker !== "function") return;
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+    }
   };
 
   return (
@@ -60,91 +88,72 @@ export default function ClarificationScene() {
           </div>
 
           <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/80 p-4 shadow-sm sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">
-                Guided question 2
-              </p>
-              <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                affects scope
-              </span>
-            </div>
-            <h2 id="guided-question-title" className="mt-2 text-xl font-extrabold text-slate-900">
-              {clarification.question}
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">
-              {scene.sourcesAdded
-                ? clarification.context
-                : "Your event description does not say whether breakout recording belongs in the base scope. RFPilot keeps the decision open instead of guessing."}
-            </p>
-
-            <fieldset className="mt-4" disabled={applied}>
-              <legend className="sr-only">Choose an answer</legend>
-              <div role="radiogroup" aria-label="Answer options" className="grid gap-2 sm:grid-cols-2">
-                {clarification.options.map((option) => {
-                  const selected = chosen === option.id;
-                  return (
-                    <label
-                      key={option.id}
-                      data-demo-anchor={`clarification-option-${option.id}`}
-                      data-testid={`clarification-option-${option.id}`}
-                      className={cn(
-                        "group flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border bg-white p-3.5 text-left transition-[border-color,box-shadow,background-color] focus-within:ring-2 focus-within:ring-cyan-300",
-                        selected
-                          ? "border-[#00aeb7] bg-cyan-50/50 shadow-sm"
-                          : "border-slate-300 hover:border-cyan-400",
-                        applied && "cursor-not-allowed",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="clarification-answer"
-                        value={option.id}
-                        checked={selected}
-                        onChange={() =>
-                          dispatchScene({ type: "choose-clarification", optionId: option.id })
-                        }
-                        className="peer sr-only"
-                      />
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 bg-white shadow-sm",
-                          selected ? "border-[#008f96] ring-[3px] ring-cyan-100" : "border-slate-500",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "h-3 w-3 rounded-full bg-[#008f96] transition-all",
-                            selected ? "scale-100 opacity-100" : "scale-50 opacity-0",
-                          )}
-                        />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-sm font-extrabold text-slate-900">
-                          {option.label}
-                        </span>
-                        <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                          {option.detail}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">
+                  Key question {questionStep} of 4
+                </p>
+                <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                  {questionStep === 4 ? "affects scope" : "required detail"}
+                </span>
               </div>
-            </fieldset>
+              <span className="text-xs font-bold text-slate-500">{Math.round((questionStep / 4) * 100)}%</span>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-amber-100" role="progressbar" aria-label="Key question progress" aria-valuemin={1} aria-valuemax={4} aria-valuenow={questionStep}>
+              <div className="h-full rounded-full bg-[#087f69] transition-[width]" style={{ width: `${(questionStep / 4) * 100}%` }} />
+            </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200 pt-4">
-              <button
-                type="button"
-                data-demo-anchor="clarification-apply"
-                data-testid="clarification-apply"
-                onClick={apply}
-                disabled={!chosen || applied}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#087f69] px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0a9279] disabled:cursor-not-allowed disabled:bg-slate-300"
-              >
-                {applied ? <Check size={15} aria-hidden /> : null}
-                {applied ? "Answer applied" : "Apply answer"}
-              </button>
+            {questionStep === 1 ? (
+              <>
+                <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">How many people will attend?</h2>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">Use the expected total attendance. RFPilot uses it to size rooms, screens, audio coverage, staffing, and connectivity.</p>
+                <label htmlFor="clarification-attendance" className="mt-4 block text-xs font-bold uppercase tracking-wide text-slate-700">Total attendance</label>
+                <input id="clarification-attendance" data-demo-anchor="clarification-attendance" data-testid="clarification-attendance" type="number" min="1" value={scene.totalAttendance} onChange={(event) => dispatchScene({ type: "set-clarification-detail", field: "totalAttendance", value: event.target.value })} placeholder="e.g. 450" className="mt-2 min-h-12 w-full max-w-sm rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100" />
+              </>
+            ) : questionStep === 2 ? (
+              <>
+                <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">When does the event start?</h2>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">You already said this is a three-day event. Enter the start date and RFPilot will calculate the end date.</p>
+                <div className="mt-4 max-w-sm">
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-700">Start date<input data-demo-anchor="clarification-start-date" data-testid="clarification-start-date" type="date" value={scene.eventStartDate} onClick={openDatePicker} onChange={(event) => dispatchScene({ type: "set-clarification-detail", field: "eventStartDate", value: event.target.value })} className="mt-2 block min-h-12 w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 [color-scheme:light] outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100" /></label>
+                  {scene.eventEndDate ? <p className="mt-2 text-xs font-semibold text-emerald-700">Three-day event ends {scene.eventEndDate}.</p> : null}
+                </div>
+              </>
+            ) : questionStep === 3 ? (
+              <>
+                <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">How many event rooms need production support?</h2>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">Each physical room becomes its own room specification module with schedule, AV, recording, lighting, and crew fields.</p>
+                <label htmlFor="clarification-room-count" className="mt-4 block text-xs font-bold uppercase tracking-wide text-slate-700">Number of event rooms</label>
+                <input id="clarification-room-count" data-demo-anchor="clarification-room-count" data-testid="clarification-room-count" type="number" min="1" value={scene.eventRoomCount} onChange={(event) => dispatchScene({ type: "set-clarification-detail", field: "eventRoomCount", value: event.target.value })} placeholder="e.g. 3" className="mt-2 min-h-12 w-full max-w-sm rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100" />
+              </>
+            ) : (
+              <>
+                <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">{clarification.question}</h2>
+                <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">{scene.sourcesAdded ? clarification.context : "Your event description does not say whether breakout recording belongs in the base scope. RFPilot keeps the decision open instead of guessing."}</p>
+                <fieldset className="mt-4" disabled={applied}>
+                  <legend className="sr-only">Choose a recording answer</legend>
+                  <div role="radiogroup" aria-label="Recording options" className="grid gap-2 sm:grid-cols-2">
+                    {clarification.options.map((option) => {
+                      const selected = chosen === option.id;
+                      return (
+                        <label key={option.id} data-demo-anchor={`clarification-option-${option.id}`} data-testid={`clarification-option-${option.id}`} className={cn("group flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border bg-white p-3.5 text-left focus-within:ring-2 focus-within:ring-cyan-300", selected ? "border-[#00aeb7] bg-cyan-50/50 shadow-sm" : "border-slate-300 hover:border-cyan-400")}>
+                          <input type="radio" name="clarification-answer" value={option.id} checked={selected} onChange={() => dispatchScene({ type: "choose-clarification", optionId: option.id })} className="mt-1" />
+                          <span><span className="block text-sm font-extrabold text-slate-900">{option.label}</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{option.detail}</span></span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              </>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 pt-4">
+              <button type="button" data-testid="clarification-previous" onClick={() => dispatchScene({ type: "back-clarification-question" })} disabled={questionStep === 1 || applied} className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} aria-hidden /> Previous</button>
+              {questionStep < 4 ? (
+                <button type="button" data-demo-anchor="clarification-next-question" data-testid="clarification-next-question" onClick={advanceQuestion} disabled={!currentAnswered} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#087f69] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#0a9279] disabled:cursor-not-allowed disabled:bg-slate-300">Save &amp; next question <ArrowRight size={15} aria-hidden /></button>
+              ) : (
+                <button type="button" data-demo-anchor="clarification-apply" data-testid="clarification-apply" onClick={apply} disabled={!currentAnswered || applied} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#087f69] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#0a9279] disabled:cursor-not-allowed disabled:bg-slate-300">{applied ? <Check size={15} aria-hidden /> : null}{applied ? "Answers applied" : "Apply all answers"}</button>
+              )}
             </div>
           </div>
 
@@ -188,8 +197,8 @@ export default function ClarificationScene() {
             <div className="mt-4 grid grid-cols-3 gap-2">
               {[
                 ["Sources", scene.sourcesAdded ? "2" : "0"],
-                ["Details", "9"],
-                ["Open", applied ? "0" : "1"],
+                ["Details", String(9 + Math.max(questionStep - 1, 0))],
+                ["Open", applied ? "0" : String(6 - questionStep)],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-white/15 bg-white/10 p-2.5">
                   <p className="text-[9px] uppercase tracking-wide text-cyan-50">{label}</p>

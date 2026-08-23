@@ -30,6 +30,14 @@ export const intelligenceTabs: IntelligenceTab[] = [
   "reports",
 ];
 
+const threeDayEndDate = (startDate: string): string => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return "";
+  const date = new Date(`${startDate}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() + 2);
+  return date.toISOString().slice(0, 10);
+};
+
 export type SceneState = {
   /** Step 1 */
   proposalCreated: boolean;
@@ -41,6 +49,12 @@ export type SceneState = {
   requirementsExtracted: boolean;
   openFactCitationId: string | null;
   /** Step 4 */
+  clarificationQuestionStep: number;
+  eventFormat: string | null;
+  totalAttendance: string;
+  eventStartDate: string;
+  eventEndDate: string;
+  eventRoomCount: string;
   clarificationChoiceId: string | null;
   clarificationApplied: boolean;
   /** Step 5 */
@@ -68,6 +82,12 @@ export const initialSceneState: SceneState = {
   analysisRequested: false,
   requirementsExtracted: false,
   openFactCitationId: null,
+  clarificationQuestionStep: 1,
+  eventFormat: null,
+  totalAttendance: "",
+  eventStartDate: "",
+  eventEndDate: "",
+  eventRoomCount: "",
   clarificationChoiceId: null,
   clarificationApplied: false,
   readinessReviewed: false,
@@ -93,6 +113,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
   const conversationReady: Partial<SceneState> = {
     proposalCreated: true,
     analysisRequested: true,
+    eventFormat: "hybrid",
   };
   const informationReady: Partial<SceneState> = {
     ...conversationReady,
@@ -100,6 +121,12 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
   };
   const questionReady: Partial<SceneState> = {
     ...informationReady,
+    clarificationQuestionStep: 4,
+    eventFormat: "hybrid",
+    totalAttendance: "450",
+    eventStartDate: "2026-09-14",
+    eventEndDate: "2026-09-16",
+    eventRoomCount: "3",
     clarificationChoiceId: "optional",
     clarificationApplied: true,
   };
@@ -165,6 +192,13 @@ export type SceneAction =
   | { type: "extract-requirements" }
   | { type: "open-fact-citation"; factId: string }
   | { type: "close-fact-citation" }
+  | {
+      type: "set-clarification-detail";
+      field: "eventFormat" | "totalAttendance" | "eventStartDate" | "eventEndDate" | "eventRoomCount";
+      value: string;
+    }
+  | { type: "advance-clarification-question" }
+  | { type: "back-clarification-question" }
   | { type: "choose-clarification"; optionId: string }
   | { type: "apply-clarification" }
   | { type: "review-readiness" }
@@ -199,7 +233,12 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
     case "set-ingest-phase":
       return { ...state, ingestPhase: action.phase };
     case "request-analysis":
-      return { ...state, proposalCreated: true, analysisRequested: true };
+      return {
+        ...state,
+        proposalCreated: true,
+        analysisRequested: true,
+        eventFormat: "hybrid",
+      };
     case "continue-with-chat":
       return { ...state, requirementsExtracted: true };
     case "extract-requirements":
@@ -210,10 +249,32 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
       return { ...state, openFactCitationId: action.factId };
     case "close-fact-citation":
       return { ...state, openFactCitationId: null };
+    case "set-clarification-detail":
+      return action.field === "eventStartDate"
+        ? {
+            ...state,
+            eventStartDate: action.value,
+            eventEndDate: threeDayEndDate(action.value),
+          }
+        : { ...state, [action.field]: action.value };
+    case "advance-clarification-question":
+      return state.clarificationQuestionStep < 4
+        ? { ...state, clarificationQuestionStep: state.clarificationQuestionStep + 1 }
+        : state;
+    case "back-clarification-question":
+      return state.clarificationQuestionStep > 1
+        ? { ...state, clarificationQuestionStep: state.clarificationQuestionStep - 1 }
+        : state;
     case "choose-clarification":
       return { ...state, clarificationChoiceId: action.optionId };
     case "apply-clarification":
-      return state.clarificationChoiceId
+      return state.clarificationQuestionStep === 4 &&
+        state.eventFormat &&
+        state.totalAttendance &&
+        state.eventStartDate &&
+        state.eventEndDate &&
+        state.eventRoomCount &&
+        state.clarificationChoiceId
         ? { ...state, clarificationApplied: true }
         : state;
     case "review-readiness":

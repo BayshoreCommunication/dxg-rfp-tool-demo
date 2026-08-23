@@ -42,6 +42,24 @@ export const resolveStepText = (
   complete: boolean,
 ): string => (typeof text === "function" ? text(state, complete) : text);
 
+const clarificationAnswered = (state: SceneState) => {
+  switch (state.clarificationQuestionStep) {
+    case 1:
+      return Boolean(state.totalAttendance);
+    case 2:
+      return Boolean(state.eventStartDate && state.eventEndDate);
+    case 3:
+      return Boolean(state.eventRoomCount);
+    default:
+      return Boolean(state.clarificationChoiceId);
+  }
+};
+
+const clarificationQuestionLabel = (state: SceneState) =>
+  ["total attendance", "the start date", "room count", "recording scope"][
+    state.clarificationQuestionStep - 1
+  ] ?? "proposal detail";
+
 export type TourStep = {
   id: string;
   /** 1-based position, matching `?step=`. */
@@ -173,18 +191,34 @@ export const northstarTour: Tour = {
       eyebrow: "Step 4 · Answer Key Questions",
       title: "Answer only what the draft still needs",
       body: (state) =>
-        state.clarificationChoiceId
-          ? "Your answer rewrites the requirement and is recorded against the draft. Apply it to continue."
-          : "Uncertainty stays visible instead of being guessed at. Choose Request optional pricing, then apply the answer.",
-      actionHint: (state) =>
-        state.clarificationChoiceId
-          ? "Click Apply answer"
-          : "Choose Request optional pricing",
+        `Question ${state.clarificationQuestionStep} of 4 asks for ${clarificationQuestionLabel(state)}. RFPilot already carried forward “three-day hybrid” from your brief, so it asks only for details that are still missing.`,
+      actionHint: (state) => {
+        if (!clarificationAnswered(state)) {
+          return [
+            "Enter 450 attendees",
+            "Enter the start date",
+            "Enter 3 event rooms",
+            "Choose Request optional pricing",
+          ][state.clarificationQuestionStep - 1] ?? "Answer the question";
+        }
+        return state.clarificationQuestionStep === 4
+          ? "Click Apply all answers"
+          : "Click Save & next question";
+      },
       requiredInteraction: "clarification.apply",
-      anchor: (state) =>
-        state.clarificationChoiceId
-          ? "clarification-apply"
-          : "clarification-option-optional",
+      anchor: (state) => {
+        if (clarificationAnswered(state)) {
+          return state.clarificationQuestionStep === 4
+            ? "clarification-apply"
+            : "clarification-next-question";
+        }
+        return [
+          "clarification-attendance",
+          "clarification-start-date",
+          "clarification-room-count",
+          "clarification-option-optional",
+        ][state.clarificationQuestionStep - 1] ?? "clarification-attendance";
+      },
       placement: "auto",
       advance: "auto",
     },

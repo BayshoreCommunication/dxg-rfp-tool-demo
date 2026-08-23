@@ -107,7 +107,21 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   expect(await pressUntilFocused("continue-from-chat")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("tour-callout")).toContainText("4 of 9");
-  await expect(page.getByTestId("clarification-option-optional")).toBeVisible();
+
+  expect(await pressUntilFocused("clarification-attendance")).toBe(true);
+  await page.keyboard.type("450");
+  expect(await pressUntilFocused("clarification-next-question")).toBe(true);
+  await page.keyboard.press("Enter");
+
+  expect(await pressUntilFocused("clarification-start-date")).toBe(true);
+  await page.keyboard.type("09142026");
+  expect(await pressUntilFocused("clarification-next-question")).toBe(true);
+  await page.keyboard.press("Enter");
+
+  expect(await pressUntilFocused("clarification-room-count")).toBe(true);
+  await page.keyboard.type("3");
+  expect(await pressUntilFocused("clarification-next-question")).toBe(true);
+  await page.keyboard.press("Enter");
 
   expect(await pressUntilFocused("clarification-option-include")).toBe(true);
   await page.keyboard.press("ArrowDown");

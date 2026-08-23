@@ -41,13 +41,21 @@ test("completes the whole guided tour through the required interactions", async 
 
   // Step 4 — clarification
   await expect(callout).toContainText("4 of 9");
+  await expect(callout).toContainText("carried forward “three-day hybrid”");
+  await page.getByTestId("clarification-attendance").fill("450");
+  await page.getByTestId("clarification-next-question").click();
+  await page.getByTestId("clarification-start-date").fill("2026-09-14");
+  await expect(page.getByText("Three-day event ends 2026-09-16.")).toBeVisible();
+  await page.getByTestId("clarification-next-question").click();
+  await page.getByTestId("clarification-room-count").fill("3");
+  await page.getByTestId("clarification-next-question").click();
   const optionalPricing = page.getByRole("radio", { name: /Request optional pricing/i });
   await expect(optionalPricing).not.toBeChecked();
   await page.getByTestId("clarification-option-optional").click();
   await expect(optionalPricing).toBeChecked();
-  await expect(callout).toContainText("Click Apply answer");
+  await expect(callout).toContainText("Click Apply all answers");
   await page.getByTestId("clarification-apply").click();
-  await expect(page.getByTestId("clarification-apply")).toContainText("Answer applied");
+  await expect(page.getByTestId("clarification-apply")).toContainText("Answers applied");
 
   // Step 5 — Generate Draft
   await expect(callout).toContainText("5 of 9");

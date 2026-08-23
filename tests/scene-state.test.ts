@@ -13,6 +13,7 @@ describe("sceneReducer", () => {
     const state = sceneReducer(initialSceneState, { type: "request-analysis" });
     expect(state.proposalCreated).toBe(true);
     expect(state.analysisRequested).toBe(true);
+    expect(state.eventFormat).toBe("hybrid");
   });
 
   it("starts a deterministic ingest sequence when sample sources are added", () => {
@@ -33,10 +34,18 @@ describe("sceneReducer", () => {
 
     const applied = reduce(
       initialSceneState,
+      { type: "request-analysis" },
+      { type: "set-clarification-detail", field: "totalAttendance", value: "450" },
+      { type: "set-clarification-detail", field: "eventStartDate", value: "2026-09-14" },
+      { type: "set-clarification-detail", field: "eventRoomCount", value: "3" },
+      { type: "advance-clarification-question" },
+      { type: "advance-clarification-question" },
+      { type: "advance-clarification-question" },
       { type: "choose-clarification", optionId: "optional" },
       { type: "apply-clarification" },
     );
     expect(applied.clarificationApplied).toBe(true);
+    expect(applied.eventEndDate).toBe("2026-09-16");
   });
 
   it("extracts requirements only after attached sources are ready", () => {

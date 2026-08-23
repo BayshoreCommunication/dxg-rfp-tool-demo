@@ -94,7 +94,7 @@ const stepAnchors: Record<number, string> = {
   1: "dashboard-create-proposal",
   2: "assistant-send-brief",
   3: "assistant-continue-from-chat",
-  4: "clarification-option-optional",
+  4: "clarification-attendance",
   5: "proposal-check-readiness",
   6: "review-generated-draft",
   7: "responses-compare",
@@ -488,13 +488,19 @@ for (const viewport of viewports) {
           }
 
           if (stepNumber === 4) {
+            await page.getByTestId("clarification-attendance").fill("450");
+            await activate(page.getByTestId("clarification-next-question"));
+            await page.getByTestId("clarification-start-date").fill("2026-09-14");
+            await activate(page.getByTestId("clarification-next-question"));
+            await page.getByTestId("clarification-room-count").fill("3");
+            await activate(page.getByTestId("clarification-next-question"));
             await activate(page.getByTestId("clarification-option-optional"));
             await expectGuidedStateFits(
               page,
               route,
               stepNumber,
               "clarification-apply",
-              "answer selected",
+              "all answers selected",
             );
           }
 

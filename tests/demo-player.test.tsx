@@ -76,6 +76,16 @@ const completeDraftReview = async (user: ReturnType<typeof userEvent.setup>) => 
   await user.click(screen.getByTestId("complete-draft-review"));
 };
 
+const answerKeyQuestions = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(screen.getByTestId("clarification-attendance"), "450");
+  await user.click(screen.getByTestId("clarification-next-question"));
+  await user.type(screen.getByTestId("clarification-start-date"), "2026-09-14");
+  await user.click(screen.getByTestId("clarification-next-question"));
+  await user.type(screen.getByTestId("clarification-room-count"), "3");
+  await user.click(screen.getByTestId("clarification-next-question"));
+  await user.click(screen.getByTestId("clarification-option-optional"));
+};
+
 describe("welcome screen", () => {
   it("offers Start tour and Explore on my own, and starts on step 1", async () => {
     const { user, emit } = renderPlayer();
@@ -138,12 +148,12 @@ describe("required-interaction gating", () => {
     const { user, emit } = renderPlayer({ kind: "step", stepNumber: 4 });
 
     await expectStep(4);
-    await user.click(screen.getByTestId("clarification-option-optional"));
-    // Choosing an option is not the required interaction on its own.
+    await answerKeyQuestions(user);
+    // Answering the questions is not the required interaction until the set is applied.
     await expectStep(4);
 
     await user.click(screen.getByTestId("clarification-apply"));
-    expect(screen.getByTestId("clarification-apply")).toHaveTextContent("Answer applied");
+    expect(screen.getByTestId("clarification-apply")).toHaveTextContent("Answers applied");
     await expectStep(5);
 
     const interactions = emit.mock.calls
@@ -212,6 +222,7 @@ describe("scene continuity", () => {
     expect((composer as HTMLTextAreaElement).value).toContain("Northstar Leadership Summit");
 
     await user.click(screen.getByTestId("assistant-send-brief"));
+    expect(screen.getByRole("textbox", { name: "Describe your event or ask for help" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Proposal workspace prepared");
     await expectStep(3);
   });

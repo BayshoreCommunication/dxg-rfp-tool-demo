@@ -180,6 +180,12 @@ export function DemoProvider({
         destinationState.requirementsExtracted = true;
       }
       if (clamped >= 5 && scene.clarificationChoiceId) {
+        destinationState.clarificationQuestionStep = 5;
+        destinationState.eventFormat = scene.eventFormat;
+        destinationState.totalAttendance = scene.totalAttendance;
+        destinationState.eventStartDate = scene.eventStartDate;
+        destinationState.eventEndDate = scene.eventEndDate;
+        destinationState.eventRoomCount = scene.eventRoomCount;
         destinationState.clarificationChoiceId = scene.clarificationChoiceId;
         destinationState.clarificationApplied = true;
       }
@@ -193,7 +199,17 @@ export function DemoProvider({
       setPhase((current) => (current === "explore" ? "explore" : "touring"));
       syncUrl({ kind: "step", stepNumber: clamped });
     },
-    [scene.clarificationChoiceId, scene.sourcesAdded, syncUrl, totalSteps],
+    [
+      scene.clarificationChoiceId,
+      scene.eventEndDate,
+      scene.eventFormat,
+      scene.eventRoomCount,
+      scene.eventStartDate,
+      scene.sourcesAdded,
+      scene.totalAttendance,
+      syncUrl,
+      totalSteps,
+    ],
   );
 
   const isCurrentStepComplete = completedSteps.includes(step.number);

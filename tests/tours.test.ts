@@ -78,6 +78,30 @@ describe("tour configuration", () => {
       "proposal-generate-draft",
     );
 
+    const clarification = northstarTour.steps[3]!;
+    expect(clarification.anchor(initialSceneState)).toBe("clarification-attendance");
+    expect(
+      clarification.anchor({ ...initialSceneState, totalAttendance: "450" }),
+    ).toBe("clarification-next-question");
+    expect(
+      clarification.anchor({ ...initialSceneState, clarificationQuestionStep: 2 }),
+    ).toBe("clarification-start-date");
+    expect(
+      clarification.anchor({
+        ...initialSceneState,
+        clarificationQuestionStep: 2,
+        eventStartDate: "2026-09-14",
+        eventEndDate: "2026-09-16",
+      }),
+    ).toBe("clarification-next-question");
+    expect(
+      clarification.anchor({
+        ...initialSceneState,
+        clarificationQuestionStep: 4,
+        clarificationChoiceId: "optional",
+      }),
+    ).toBe("clarification-apply");
+
     const publish = northstarTour.steps[5]!;
     expect(publish.anchor(initialSceneState)).toBe("review-generated-draft");
     expect(publish.anchor({ ...initialSceneState, draftReviewStep: 1 })).toBe(
