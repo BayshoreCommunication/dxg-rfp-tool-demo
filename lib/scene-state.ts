@@ -6,10 +6,56 @@
  * values, and no data fetched at render time.
  */
 
-import type { VendorId } from "@/data/northstar";
+import { northstarEvent, type VendorId } from "@/data/northstar";
 
 export type IngestPhase = "idle" | "scanning" | "reading" | "ready";
 export type DraftStatus = "idle" | "generating" | "complete";
+export type CampaignStatus = "draft" | "sending" | "sent";
+
+const campaignEmailPattern = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+
+export const campaignInvitationCopy = {
+  defaultSubject: `Proposal for ${northstarEvent.title} - DXG RFP Tool`,
+  defaultMessage: `Hello,
+
+We would like to invite your team to review an upcoming audiovisual production opportunity. The complete RFP includes the project scope, schedule, technical requirements, and evaluation criteria.
+
+Please review the details and share any questions, assumptions, or recommendations that would help us understand your approach.
+
+Warm regards,
+${northstarEvent.plannerName}
+${northstarEvent.plannerRole}`,
+  personalizedSubject: `Invitation to respond: ${northstarEvent.title}`,
+  personalizedMessage: `Hello,
+
+We would like to invite your team to review and respond to the RFP for ${northstarEvent.title} at ${northstarEvent.venue}, ${northstarEvent.datesLabel}.
+
+Please review the project scope, schedule, technical requirements, and evaluation criteria. Responses are due ${northstarEvent.responsesDueLabel}.
+
+Use the secure, recipient-specific link included with this invitation to submit your response and supporting materials.
+
+Warm regards,
+${northstarEvent.plannerName}
+${northstarEvent.plannerRole}`,
+} as const;
+
+export const parseCampaignRecipients = (value: string): string[] =>
+  value
+    .split(/[\s,;]+/)
+    .map((recipient) => recipient.trim())
+    .filter(Boolean);
+
+export const campaignRecipientsAreValid = (value: string): boolean => {
+  const recipients = parseCampaignRecipients(value);
+  return (
+    recipients.length > 0 &&
+    recipients.every((recipient) => {
+      if (!campaignEmailPattern.test(recipient)) return false;
+      const domain = recipient.slice(recipient.lastIndexOf("@") + 1).toLowerCase();
+      return domain === "example.com" || domain.endsWith(".example");
+    })
+  );
+};
 
 export type IntelligenceTab =
   | "overview"
@@ -66,12 +112,20 @@ export type SceneState = {
   draftReviewed: boolean;
   publishDialogOpen: boolean;
   published: boolean;
-  /** Step 7 */
+  /** Steps 7–8 */
+  shareOpened: boolean;
+  campaignRecipients: string;
+  campaignSubject: string;
+  campaignMessage: string;
+  campaignPersonalized: boolean;
+  campaignReviewed: boolean;
+  campaignStatus: CampaignStatus;
+  /** Step 9 */
   comparisonRequested: boolean;
-  /** Step 8 */
+  /** Step 10 */
   intelligenceTab: IntelligenceTab;
   openEvidenceRequirementId: string | null;
-  /** Step 9 */
+  /** Step 11 */
   focusedVendorId: VendorId | null;
 };
 
@@ -97,6 +151,13 @@ export const initialSceneState: SceneState = {
   draftReviewed: false,
   publishDialogOpen: false,
   published: false,
+  shareOpened: false,
+  campaignRecipients: "",
+  campaignSubject: campaignInvitationCopy.defaultSubject,
+  campaignMessage: campaignInvitationCopy.defaultMessage,
+  campaignPersonalized: false,
+  campaignReviewed: false,
+  campaignStatus: "draft",
   comparisonRequested: false,
   intelligenceTab: "requirements",
   openEvidenceRequirementId: null,
@@ -106,8 +167,8 @@ export const initialSceneState: SceneState = {
 /**
  * State a deep link needs so a mid-tour scene is coherent.
  *
- * Landing on step 8 should not show an empty workspace waiting for six earlier
- * clicks, so each step declares the prerequisite state it assumes.
+ * Landing on a mid-tour step should not show an empty workspace waiting for
+ * earlier clicks, so each step declares the prerequisite state it assumes.
  */
 export const sceneStateForStep = (stepNumber: number): SceneState => {
   const conversationReady: Partial<SceneState> = {
@@ -165,7 +226,38 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         published: true,
       };
     case 8:
+      return {
+        ...initialSceneState,
+        ...evidenceBackedQuestionReady,
+        readinessReviewed: true,
+        draftStatus: "complete",
+        draftReviewStep: 8,
+        draftReviewCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
+        draftReviewed: true,
+        published: true,
+        shareOpened: true,
+      };
     case 9:
+      return {
+        ...initialSceneState,
+        ...evidenceBackedQuestionReady,
+        readinessReviewed: true,
+        draftStatus: "complete",
+        draftReviewStep: 8,
+        draftReviewCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
+        draftReviewed: true,
+        published: true,
+        shareOpened: true,
+        campaignRecipients:
+          "proposals@signalhouse.example, rfp@harborlight.example, bids@lakesidelive.example",
+        campaignSubject: campaignInvitationCopy.personalizedSubject,
+        campaignMessage: campaignInvitationCopy.personalizedMessage,
+        campaignPersonalized: true,
+        campaignReviewed: true,
+        campaignStatus: "sent",
+      };
+    case 10:
+    case 11:
     default:
       return {
         ...initialSceneState,
@@ -176,6 +268,14 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         draftReviewCompletedSteps: [1, 2, 3, 4, 5, 6, 7, 8],
         draftReviewed: true,
         published: true,
+        shareOpened: true,
+        campaignRecipients:
+          "proposals@signalhouse.example, rfp@harborlight.example, bids@lakesidelive.example",
+        campaignSubject: campaignInvitationCopy.personalizedSubject,
+        campaignMessage: campaignInvitationCopy.personalizedMessage,
+        campaignPersonalized: true,
+        campaignReviewed: true,
+        campaignStatus: "sent",
         comparisonRequested: true,
       };
   }
@@ -212,6 +312,14 @@ export type SceneAction =
   | { type: "open-publish-dialog" }
   | { type: "close-publish-dialog" }
   | { type: "confirm-publish" }
+  | { type: "open-share-campaign" }
+  | { type: "set-campaign-recipients"; value: string }
+  | { type: "set-campaign-subject"; value: string }
+  | { type: "set-campaign-message"; value: string }
+  | { type: "generate-personalized-campaign" }
+  | { type: "set-campaign-reviewed"; reviewed: boolean }
+  | { type: "request-campaign-send" }
+  | { type: "complete-campaign-send" }
   | { type: "request-comparison" }
   | { type: "set-intelligence-tab"; tab: IntelligenceTab }
   | { type: "open-evidence"; requirementId: string }
@@ -324,7 +432,65 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
     case "close-publish-dialog":
       return { ...state, publishDialogOpen: false };
     case "confirm-publish":
-      return { ...state, published: true, publishDialogOpen: false };
+      return state.draftReviewed && state.publishDialogOpen
+        ? { ...state, published: true, publishDialogOpen: false }
+        : state;
+    case "open-share-campaign":
+      return state.published ? { ...state, shareOpened: true } : state;
+    case "set-campaign-recipients":
+      return state.published && state.shareOpened && state.campaignStatus === "draft"
+        ? {
+            ...state,
+            campaignRecipients: action.value,
+            campaignReviewed: false,
+          }
+        : state;
+    case "set-campaign-subject":
+      return state.published && state.shareOpened && state.campaignStatus === "draft"
+        ? { ...state, campaignSubject: action.value, campaignReviewed: false }
+        : state;
+    case "set-campaign-message":
+      return state.published && state.shareOpened && state.campaignStatus === "draft"
+        ? { ...state, campaignMessage: action.value, campaignReviewed: false }
+        : state;
+    case "generate-personalized-campaign":
+      return state.published &&
+        state.shareOpened &&
+        state.campaignStatus === "draft" &&
+        campaignRecipientsAreValid(state.campaignRecipients)
+        ? {
+            ...state,
+            campaignSubject: campaignInvitationCopy.personalizedSubject,
+            campaignMessage: campaignInvitationCopy.personalizedMessage,
+            campaignPersonalized: true,
+            campaignReviewed: false,
+          }
+        : state;
+    case "set-campaign-reviewed":
+      return state.published &&
+        state.shareOpened &&
+        state.campaignStatus === "draft" &&
+        campaignRecipientsAreValid(state.campaignRecipients) &&
+        state.campaignPersonalized &&
+        state.campaignSubject.trim().length > 0 &&
+        state.campaignMessage.trim().length > 0
+        ? { ...state, campaignReviewed: action.reviewed }
+        : state;
+    case "request-campaign-send":
+      return state.published &&
+        state.shareOpened &&
+        state.campaignStatus === "draft" &&
+        campaignRecipientsAreValid(state.campaignRecipients) &&
+        state.campaignPersonalized &&
+        state.campaignReviewed &&
+        state.campaignSubject.trim().length > 0 &&
+        state.campaignMessage.trim().length > 0
+        ? { ...state, campaignStatus: "sending" }
+        : state;
+    case "complete-campaign-send":
+      return state.campaignStatus === "sending"
+        ? { ...state, campaignStatus: "sent" }
+        : state;
     case "request-comparison":
       return { ...state, comparisonRequested: true };
     case "set-intelligence-tab":

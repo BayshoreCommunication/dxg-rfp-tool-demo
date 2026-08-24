@@ -89,21 +89,38 @@ function ProposalAction({
   icon,
   label,
   emphasis = false,
+  onClick,
+  demoAnchor,
+  testId,
+  accessibleLabel,
 }: {
   icon: ReactNode;
   label: string;
   emphasis?: boolean;
+  onClick?: () => void;
+  demoAnchor?: string;
+  testId?: string;
+  accessibleLabel?: string;
 }) {
+  const enabled = Boolean(onClick);
+
   return (
     <button
       type="button"
-      disabled
-      title={`${label} is available in the full product`}
-      aria-label={`${label} — available in the full product`}
+      disabled={!enabled}
+      onClick={onClick}
+      data-demo-anchor={demoAnchor}
+      data-testid={testId}
+      title={enabled ? accessibleLabel ?? label : `${label} is available in the full product`}
+      aria-label={
+        enabled
+          ? accessibleLabel ?? label
+          : `${label} — available in the full product`
+      }
       className={cn(
-        "inline-flex h-11 w-full min-w-0 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border px-2 text-[10px] font-bold sm:px-0",
+        "inline-flex h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-[10px] font-bold transition-colors disabled:cursor-not-allowed sm:px-0",
         emphasis
-          ? "border-brand-deep bg-brand-deep text-white sm:w-auto sm:px-4 sm:text-[13px]"
+          ? "border-brand-deep bg-brand-deep text-white enabled:hover:bg-[#005580] sm:w-auto sm:px-4 sm:text-[13px]"
           : "border-slate-200 bg-white text-slate-500 sm:w-11",
       )}
     >
@@ -119,10 +136,16 @@ function ProposalCard({
   proposal,
   favorite,
   onToggleFavorite,
+  shareEnabled,
+  onShare,
+  viewCount,
 }: {
   proposal: Proposal;
   favorite: boolean;
   onToggleFavorite: () => void;
+  shareEnabled: boolean;
+  onShare: () => void;
+  viewCount?: number;
 }) {
   const meta =
     proposalMeta[proposal.id as keyof typeof proposalMeta] ?? proposalMeta.northstar;
@@ -218,7 +241,7 @@ function ProposalCard({
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end sm:justify-end md:w-auto md:shrink-0">
           <div className="flex h-12 w-full items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-2 sm:h-auto sm:w-[74px] sm:block sm:text-center">
             <div className="text-3xl font-extrabold leading-none text-slate-800">
-              {meta.views}
+              {viewCount ?? meta.views}
             </div>
             <div className="flex items-center justify-center gap-1 text-[9px] font-bold uppercase tracking-widest text-slate-600 sm:mt-1">
               <TrendingUp size={9} className="text-emerald-500" aria-hidden />
@@ -232,7 +255,15 @@ function ProposalCard({
             <ProposalAction icon={<Edit3 size={15} />} label="Edit" />
             <ProposalAction icon={<CopyPlus size={15} />} label="Save a copy" />
             <ProposalAction icon={<Trash2 size={15} />} label="Delete" />
-            <ProposalAction icon={<Share2 size={15} />} label="Share" emphasis />
+            <ProposalAction
+              icon={<Share2 size={15} />}
+              label="Share"
+              emphasis
+              onClick={shareEnabled ? onShare : undefined}
+              demoAnchor={shareEnabled ? "proposal-share-northstar" : undefined}
+              testId={shareEnabled ? "share-northstar-proposal" : undefined}
+              accessibleLabel={`Share ${proposal.title}`}
+            />
           </div>
         </div>
       </div>
@@ -241,7 +272,17 @@ function ProposalCard({
 }
 
 export default function DashboardScene() {
-  const { phase, completeInteraction, goToStep } = useDemo();
+  const { phase, step } = useDemo();
+  const dashboardStateKey = phase === "touring" && step.id === "share"
+    ? "guided-share"
+    : "standard";
+
+  return <DashboardSceneContent key={dashboardStateKey} />;
+}
+
+function DashboardSceneContent() {
+  const { phase, step, scene, dispatchScene, completeInteraction, goToStep } = useDemo();
+  const guidedShare = phase === "touring" && step.id === "share";
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ProposalFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(true);
@@ -249,32 +290,48 @@ export default function DashboardScene() {
     () => new Set(["meridian"]),
   );
 
-  const matchingProposals = dashboardProposals.filter((proposal) => {
-    const normalizedSearch = search.trim().toLowerCase();
+  const visibleSearch = guidedShare ? "" : search;
+  const visibleFilter = guidedShare ? "all" : activeFilter;
+  const visibleFiltersOpen = guidedShare || filtersOpen;
+
+  const proposals = dashboardProposals.map((proposal) =>
+    proposal.id === "northstar" && scene.published
+      ? { ...proposal, status: "Published" as const, updated: "Published just now" }
+      : proposal,
+  );
+
+  const matchingProposals = proposals.filter((proposal) => {
+    const normalizedSearch = visibleSearch.trim().toLowerCase();
     const matchesSearch =
       normalizedSearch.length === 0 ||
       `${proposal.title} ${proposal.venue} ${proposal.id}`
         .toLowerCase()
         .includes(normalizedSearch);
     const matchesFilter =
-      activeFilter === "all" ||
-      (activeFilter === "draft" && proposal.status === "Draft") ||
-      (activeFilter === "live" && proposal.status === "Published") ||
-      (activeFilter === "favorite" && favoriteIds.has(proposal.id));
+      visibleFilter === "all" ||
+      (visibleFilter === "draft" && proposal.status === "Draft") ||
+      (visibleFilter === "live" && proposal.status === "Published") ||
+      (visibleFilter === "favorite" && favoriteIds.has(proposal.id));
 
     return matchesSearch && matchesFilter;
   });
 
   const countForFilter = (filter: ProposalFilter) => {
-    if (filter === "all") return dashboardProposals.length;
+    if (filter === "all") return proposals.length;
     if (filter === "draft") {
-      return dashboardProposals.filter((proposal) => proposal.status === "Draft").length;
+      return proposals.filter((proposal) => proposal.status === "Draft").length;
     }
     if (filter === "live") {
-      return dashboardProposals.filter((proposal) => proposal.status === "Published").length;
+      return proposals.filter((proposal) => proposal.status === "Published").length;
     }
     if (filter === "favorite") return favoriteIds.size;
     return 0;
+  };
+
+  const shareNorthstar = () => {
+    dispatchScene({ type: "open-share-campaign" });
+    if (phase === "explore") goToStep(8);
+    else completeInteraction("share.open-campaign");
   };
 
   return (
@@ -310,18 +367,22 @@ export default function DashboardScene() {
             />
             <input
               type="search"
-              value={search}
+              value={visibleSearch}
+              disabled={guidedShare}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search proposals by name, client, or ID..."
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-5 text-[13px] font-medium text-slate-700 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10"
+              title={guidedShare ? "Search is paused during the Share tutorial step" : undefined}
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-5 text-[13px] font-medium text-slate-700 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
             />
           </label>
           <button
             type="button"
             aria-controls="proposal-status-filters"
-            aria-expanded={filtersOpen}
+            aria-expanded={visibleFiltersOpen}
+            disabled={guidedShare}
             onClick={() => setFiltersOpen((open) => !open)}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-[13px] font-bold text-slate-600 shadow-sm transition-colors hover:border-brand/30 hover:bg-slate-50 hover:text-brand-deep"
+            title={guidedShare ? "Filters are fixed to All during the Share tutorial step" : undefined}
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-[13px] font-bold text-slate-600 shadow-sm transition-colors enabled:hover:border-brand/30 enabled:hover:bg-slate-50 enabled:hover:text-brand-deep disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
           >
             <SlidersHorizontal size={16} aria-hidden />
             Filters
@@ -334,23 +395,24 @@ export default function DashboardScene() {
           aria-label="Filter proposals by status"
           className={cn(
             "demo-scrollbar -mb-2 items-center gap-2 overflow-x-auto pb-2",
-            filtersOpen ? "flex" : "hidden",
+            visibleFiltersOpen ? "flex" : "hidden",
           )}
         >
           {filterTabs.map((tab) => {
-            const selected = activeFilter === tab.key;
+            const selected = visibleFilter === tab.key;
 
             return (
               <button
                 key={tab.key}
                 type="button"
                 aria-pressed={selected}
+                disabled={guidedShare}
                 onClick={() => setActiveFilter(tab.key)}
                 className={cn(
-                  "flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-[11px] font-extrabold tracking-widest transition-colors",
+                  "flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-[11px] font-extrabold tracking-widest transition-colors disabled:cursor-not-allowed",
                   selected
                     ? filterActiveClasses[tab.key]
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800",
+                    : "border-slate-200 bg-white text-slate-600 enabled:hover:bg-slate-50 enabled:hover:text-slate-800",
                 )}
               >
                 {tab.label}
@@ -374,7 +436,7 @@ export default function DashboardScene() {
             Your proposals
           </h2>
           <p className="text-xs font-semibold text-slate-600">
-            Showing {matchingProposals.length} of {dashboardProposals.length}
+            Showing {matchingProposals.length} of {proposals.length}
           </p>
         </div>
 
@@ -385,6 +447,13 @@ export default function DashboardScene() {
                 key={proposal.id}
                 proposal={proposal}
                 favorite={favoriteIds.has(proposal.id)}
+                shareEnabled={
+                  proposal.id === "northstar" &&
+                  scene.published &&
+                  (step.id === "share" || phase === "explore")
+                }
+                onShare={shareNorthstar}
+                viewCount={proposal.id === "northstar" && scene.published ? 0 : undefined}
                 onToggleFavorite={() =>
                   setFavoriteIds((current) => {
                     const next = new Set(current);

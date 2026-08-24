@@ -18,13 +18,13 @@ test("completes the whole guided tour through the required interactions", async 
   const next = page.getByTestId("player-next");
 
   // Step 1 — dashboard
-  await expect(callout).toContainText("1 of 9");
+  await expect(callout).toContainText("1 of 11");
   await expect(callout).toContainText("Start from your proposal workspace");
   await expect(next).toBeDisabled();
   await page.getByTestId("create-proposal").click();
 
   // Step 2 — conversational proposal creation
-  await expect(callout).toContainText("2 of 9");
+  await expect(callout).toContainText("2 of 11");
   await expect(callout).toContainText("Describe the event in your own words");
   await expect(
     page.getByRole("textbox", { name: "Describe your event or ask for help" }),
@@ -33,14 +33,14 @@ test("completes the whole guided tour through the required interactions", async 
   await expect(page.getByRole("status")).toContainText("Proposal workspace prepared");
 
   // Step 3 — choose the conversation-only path; files remain optional
-  await expect(callout).toContainText("3 of 9");
+  await expect(callout).toContainText("3 of 11");
   await expect(next).toBeDisabled();
   await expect(callout).toContainText("conversation-only or evidence-backed path");
   await expect(page.getByText(/Files and notes are optional/i)).toBeVisible();
   await page.getByTestId("continue-from-chat").click();
 
   // Step 4 — clarification
-  await expect(callout).toContainText("4 of 9");
+  await expect(callout).toContainText("4 of 11");
   await expect(callout).toContainText("carried forward “three-day hybrid”");
   await page.getByTestId("clarification-attendance").fill("450");
   await page.getByTestId("clarification-next-question").click();
@@ -58,7 +58,7 @@ test("completes the whole guided tour through the required interactions", async 
   await expect(page.getByTestId("clarification-apply")).toContainText("Answers applied");
 
   // Step 5 — Generate Draft
-  await expect(callout).toContainText("5 of 9");
+  await expect(callout).toContainText("5 of 11");
   await page.getByTestId("check-readiness").click();
   await expect(page.getByRole("progressbar", { name: "Proposal completeness" })).toHaveAttribute(
     "aria-valuenow",
@@ -74,7 +74,7 @@ test("completes the whole guided tour through the required interactions", async 
   );
 
   // Step 6 — review the generated artifact, then publish
-  await expect(callout).toContainText("6 of 9");
+  await expect(callout).toContainText("6 of 11");
   await expect(page.getByTestId("generated-draft")).toBeVisible();
   await expect(page.getByTestId("draft-section-overview")).toContainText("Event Overview");
   await expect(page.getByTestId("draft-section-rooms")).toContainText(
@@ -94,11 +94,48 @@ test("completes the whole guided tour through the required interactions", async 
   await expect(publishModal).toContainText("does not notify, rank, select, or award a vendor");
   await page.getByTestId("confirm-publish").click();
   await expect(publishModal).toBeHidden();
-  await expect(page.getByText("Published and live", { exact: false }).first()).toBeVisible();
-  await page.getByTestId("view-vendor-responses").click();
 
-  // Step 7 — responses
-  await expect(callout).toContainText("7 of 9");
+  // Step 7 — return to the proposal list and open Share
+  await expect(callout).toContainText("7 of 11");
+  await expect(callout).toContainText("Open the vendor invitation workflow");
+  const shareProposal = page.getByTestId("share-northstar-proposal");
+  await expect(shareProposal).toBeEnabled();
+  await expect(page.getByText("Submitted", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Live", { exact: true }).first()).toBeVisible();
+  await shareProposal.click();
+
+  // Step 8 — compose, review, and send the invitation campaign
+  await expect(callout).toContainText("8 of 11");
+  await expect(page.getByTestId("email-proposal-select")).toHaveValue("northstar");
+  const recipients = page.getByTestId("email-recipients");
+  const personalize = page.getByTestId("generate-personalized-draft");
+  const sendCampaign = page.getByTestId("send-campaign");
+  await expect(personalize).toBeDisabled();
+  await expect(sendCampaign).toBeDisabled();
+
+  await recipients.fill(
+    "bids@signalhouse.example, proposals@harborlight.example",
+  );
+  await expect(callout).toContainText("Click Generate personalized draft");
+  await expect(personalize).toBeEnabled();
+  await personalize.click();
+  await expect(page.getByTestId("email-subject")).toHaveValue(
+    /Invitation to respond/,
+  );
+  await expect(callout).toContainText("Confirm the recipients and invitation text");
+
+  const reviewConfirmation = page.getByTestId("email-review-confirmation");
+  await reviewConfirmation.check();
+  await expect(callout).toContainText("Click Send Campaign");
+  await expect(sendCampaign).toBeEnabled();
+  await sendCampaign.click();
+  await expect(sendCampaign).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByTestId("campaign-sent-status")).toContainText("Campaign sent");
+  await expect(callout).toContainText("Click View vendor responses");
+  await page.getByTestId("campaign-view-responses").click();
+
+  // Step 9 — responses
+  await expect(callout).toContainText("9 of 11");
   for (const vendor of ["signalhouse", "harborlight", "lakeside"]) {
     await expect(page.getByTestId(`response-${vendor}`)).toBeVisible();
   }
@@ -107,8 +144,8 @@ test("completes the whole guided tour through the required interactions", async 
   );
   await page.getByTestId("compare-responses").click();
 
-  // Step 8 — comparison
-  await expect(callout).toContainText("8 of 9");
+  // Step 10 — comparison
+  await expect(callout).toContainText("10 of 11");
   await expect(next).toBeDisabled();
   await page.getByTestId("inspect-gate").click();
   const evidenceDrawer = page.getByTestId("evidence-drawer");
@@ -122,8 +159,8 @@ test("completes the whole guided tour through the required interactions", async 
   await page.getByTestId("evidence-close-continue").click();
   await expect(evidenceDrawer).toBeHidden();
 
-  // Step 9 — advisory recommendation
-  await expect(callout).toContainText("9 of 9");
+  // Step 11 — advisory recommendation
+  await expect(callout).toContainText("11 of 11");
   await expect(page.getByText("Your team makes the final selection.")).toBeVisible();
   await expect(page.getByText("Advisory", { exact: true }).first()).toBeVisible();
   await page.getByTestId("finish-tour").click();
@@ -147,8 +184,8 @@ test("a step cannot be skipped with the generic Next button", async ({ page }) =
 
   // Keyboard navigation is gated by the same rule.
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+  await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
 
   await page.getByTestId("create-proposal").click();
-  await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+  await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
 });

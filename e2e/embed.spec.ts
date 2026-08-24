@@ -37,14 +37,14 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   await expect(demo.getByTestId("welcome-card")).toBeVisible();
 
   await demo.getByTestId("start-tour").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("1 of 9");
+  await expect(demo.getByTestId("tour-callout")).toContainText("1 of 11");
   await demo.getByTestId("create-proposal").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("2 of 9");
+  await expect(demo.getByTestId("tour-callout")).toContainText("2 of 11");
   await expect(
     demo.getByRole("textbox", { name: "Describe your event or ask for help" }),
   ).toHaveValue(/Northstar Leadership Summit/);
   await demo.getByTestId("assistant-send-brief").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("3 of 9");
+  await expect(demo.getByTestId("tour-callout")).toContainText("3 of 11");
 
   await expect
     .poll(async () =>
@@ -67,7 +67,7 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   for (const message of messages) {
     expect(message.version).toBe(1);
     expect(message.event.tourId).toBe("northstar");
-    expect(message.event.totalSteps).toBe(9);
+    expect(message.event.totalSteps).toBe(11);
     expect(typeof message.timestamp).toBe("number");
   }
 

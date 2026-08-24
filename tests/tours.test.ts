@@ -1,5 +1,9 @@
 import { getTour, northstarTour, resolveStepText, tours, VENDOR_COMPARISON_STEP } from "@/data/tours";
-import { initialSceneState, sceneStateForStep } from "@/lib/scene-state";
+import {
+  campaignInvitationCopy,
+  initialSceneState,
+  sceneStateForStep,
+} from "@/lib/scene-state";
 
 describe("tour configuration", () => {
   it("registers the Northstar tour and resolves it by id", () => {
@@ -8,8 +12,8 @@ describe("tour configuration", () => {
     expect(tours).toContain(northstarTour);
   });
 
-  it("has nine steps numbered consecutively from one", () => {
-    expect(northstarTour.steps).toHaveLength(9);
+  it("has eleven steps numbered consecutively from one", () => {
+    expect(northstarTour.steps).toHaveLength(11);
     northstarTour.steps.forEach((step, index) => {
       expect(step.number).toBe(index + 1);
     });
@@ -26,7 +30,9 @@ describe("tour configuration", () => {
       "requirements.continue",
       "clarification.apply",
       "readiness.generate-draft",
-      "publish.view-responses",
+      "publish.confirm",
+      "share.open-campaign",
+      "campaign.view-responses",
       "responses.compare",
       "comparison.inspect-citations",
       "recommendation.finish",
@@ -41,6 +47,8 @@ describe("tour configuration", () => {
       "/proposals/nls-2026-rfp-01/assistant",
       "/proposals/nls-2026-rfp-01/assistant",
       "/proposals/nls-2026-rfp-01/assistant",
+      "/proposals",
+      "/email/send-email?proposalId=nls-2026-rfp-01",
       "/vendor-responses/nls-2026-rfp-01",
       "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/requirements",
       "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/overview",
@@ -114,8 +122,102 @@ describe("tour configuration", () => {
       "publish-button",
     );
     expect(publish.anchor({ ...initialSceneState, published: true })).toBe(
-      "publish-view-responses",
+      "publish-success",
     );
+
+    const campaign = northstarTour.steps.find((step) => step.id === "campaign")!;
+    expect(campaign.anchor(initialSceneState)).toBe("campaign-recipients");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "not-an-email",
+      }),
+    ).toBe("campaign-recipients");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+      }),
+    ).toBe("campaign-generate-draft");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+        campaignPersonalized: true,
+        campaignSubject: "",
+        campaignMessage: campaignInvitationCopy.personalizedMessage,
+      }),
+    ).toBe("campaign-subject");
+    expect(
+      resolveStepText(
+        campaign.actionHint,
+        {
+          ...initialSceneState,
+          campaignRecipients: "bids@signalhouse.example",
+          campaignPersonalized: true,
+          campaignSubject: "",
+          campaignMessage: campaignInvitationCopy.personalizedMessage,
+        },
+        false,
+      ),
+    ).toBe("Add an invitation subject");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+        campaignPersonalized: true,
+        campaignSubject: campaignInvitationCopy.personalizedSubject,
+        campaignMessage: "   ",
+      }),
+    ).toBe("campaign-message");
+    expect(
+      resolveStepText(
+        campaign.actionHint,
+        {
+          ...initialSceneState,
+          campaignRecipients: "bids@signalhouse.example",
+          campaignPersonalized: true,
+          campaignSubject: campaignInvitationCopy.personalizedSubject,
+          campaignMessage: "   ",
+        },
+        false,
+      ),
+    ).toBe("Add an invitation message");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+        campaignPersonalized: true,
+        campaignSubject: campaignInvitationCopy.personalizedSubject,
+        campaignMessage: campaignInvitationCopy.personalizedMessage,
+      }),
+    ).toBe("campaign-review-confirmation");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+        campaignPersonalized: true,
+        campaignReviewed: true,
+      }),
+    ).toBe("campaign-send");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+        campaignPersonalized: true,
+        campaignReviewed: true,
+        campaignStatus: "sending",
+      }),
+    ).toBe("campaign-send");
+    expect(
+      campaign.anchor({
+        ...initialSceneState,
+        campaignRecipients: "bids@signalhouse.example",
+        campaignPersonalized: true,
+        campaignReviewed: true,
+        campaignStatus: "sent",
+      }),
+    ).toBe("campaign-view-responses");
   });
 
   it("reserves manual advance for the steps that open a drawer", () => {
@@ -126,10 +228,11 @@ describe("tour configuration", () => {
   });
 
   it("points the vendor-comparison shortcut at a real step", () => {
-    expect(VENDOR_COMPARISON_STEP).toBeGreaterThanOrEqual(7);
+    expect(VENDOR_COMPARISON_STEP).toBe(10);
     expect(VENDOR_COMPARISON_STEP).toBeLessThanOrEqual(northstarTour.steps.length);
     const step = northstarTour.steps[VENDOR_COMPARISON_STEP - 1]!;
-    expect(["responses", "comparison"]).toContain(step.scene);
+    expect(step.id).toBe("comparison");
+    expect(step.scene).toBe("comparison");
   });
 
   it("carries welcome and finish copy", () => {

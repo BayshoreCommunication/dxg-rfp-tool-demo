@@ -509,7 +509,7 @@ export default function ComparisonScene() {
                 data-testid="evidence-close-continue"
                 className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-deep px-4 text-sm font-extrabold text-white transition-colors hover:bg-[#005882] sm:w-auto"
               >
-                Close &amp; continue to step 9
+                Close &amp; continue to step 11
                 <ArrowRight size={15} aria-hidden />
               </button>
             </div>

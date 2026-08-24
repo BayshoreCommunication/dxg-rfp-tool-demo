@@ -1,9 +1,10 @@
 # RFPilot interactive demo
 
 A self-contained, click-through product demo for RFPilot. A prospect can follow
-a guided nine-step tour of a realistic RFPilot workspace — turning an event brief
-into cited requirements, resolving a gap, publishing under human control, and
-comparing vendor responses against the evidence behind each verdict.
+an eleven-step tour of a realistic RFPilot workspace — turning an event brief
+into cited requirements, resolving a gap, publishing under human control,
+reviewing and sending a simulated vendor invitation campaign, and comparing
+responses against the evidence behind each verdict.
 
 It runs with **no authentication, no required environment variables, no database, no API
 calls, and no AI calls**. Every scene is rendered from local typed fixtures, so
@@ -47,7 +48,7 @@ Playwright needs its browser once: `npx playwright install chromium`.
 
 Both demo routes accept a `?step=` query parameter:
 
-- `?step=1` … `?step=9` — open at that step
+- `?step=1` … `?step=11` — open at that step
 - `?step=welcome` — the welcome card (the default)
 - `?step=finish` — the finish screen
 
@@ -141,7 +142,7 @@ used to skip past the point of a step.
 ```
 
 Deep-link the frame with the same query parameter, e.g.
-`/embed/northstar?step=8` to open on the vendor comparison.
+`/embed/northstar?step=10` to open on the vendor comparison.
 
 The embed route sends `Content-Security-Policy: frame-ancestors *` (see
 `next.config.ts`). Narrow that to your marketing domains once they are known.
@@ -161,7 +162,7 @@ with a `"*"` target origin.
 }
 ```
 
-Every `event` carries `name`, `tourId` (`"northstar"`), and `totalSteps` (`9`).
+Every `event` carries `name`, `tourId` (`"northstar"`), and `totalSteps` (`11`).
 
 | `event.name` | Additional fields | Fired when |
 |---|---|---|

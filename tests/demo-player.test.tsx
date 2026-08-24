@@ -6,6 +6,7 @@ import DemoPlayer from "@/components/demo-player/DemoPlayer";
 import { DemoProvider } from "@/components/demo-player/DemoStore";
 import { northstarTour } from "@/data/tours";
 import type { DemoEvent } from "@/lib/demo-events";
+import { campaignInvitationCopy } from "@/lib/scene-state";
 import type { DemoPosition } from "@/lib/step-url";
 
 const mockRouterPush = jest.fn();
@@ -58,10 +59,11 @@ const names = (emit: jest.Mock) => emit.mock.calls.map((call) => (call[0] as Dem
 beforeEach(() => mockRouterPush.mockClear());
 
 const callout = () => screen.getByTestId("tour-callout");
+const TOTAL_STEPS = northstarTour.steps.length;
 
 const expectStep = async (stepNumber: number) => {
   await waitFor(
-    () => expect(callout()).toHaveTextContent(`${stepNumber} of 9`),
+    () => expect(callout()).toHaveTextContent(`${stepNumber} of ${TOTAL_STEPS}`),
     { timeout: 4000 },
   );
 };
@@ -84,6 +86,17 @@ const answerKeyQuestions = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByTestId("clarification-room-count"), "3");
   await user.click(screen.getByTestId("clarification-next-question"));
   await user.click(screen.getByTestId("clarification-option-optional"));
+};
+
+const sendCampaign = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(
+    screen.getByTestId("email-recipients"),
+    "bids@signalhouse.example",
+  );
+  await user.click(screen.getByTestId("generate-personalized-draft"));
+  await user.click(screen.getByTestId("email-review-confirmation"));
+  await user.click(screen.getByTestId("send-campaign"));
+  return screen.findByTestId("campaign-sent-status", {}, { timeout: 3000 });
 };
 
 describe("welcome screen", () => {
@@ -254,7 +267,7 @@ describe("scene continuity", () => {
     const { user } = renderPlayer({ kind: "step", stepNumber: 6 });
 
     await expectStep(6);
-    expect(screen.queryByTestId("view-vendor-responses")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
     expect(screen.queryByTestId("publish-proposal")).not.toBeInTheDocument();
 
     await completeDraftReview(user);
@@ -268,13 +281,172 @@ describe("scene continuity", () => {
 
     await user.click(screen.getByTestId("confirm-publish"));
     expect(screen.queryByTestId("publish-modal")).not.toBeInTheDocument();
-    expect(screen.getByTestId("view-vendor-responses")).toBeInTheDocument();
-    // Publishing alone does not end the step; opening the responses does.
-    await expectStep(6);
-
-    await user.click(screen.getByTestId("view-vendor-responses"));
+    expect(screen.getByTestId("publish-success")).toHaveTextContent(
+      "Published and live",
+    );
+    expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
+    // Confirming publication completes step 6 and moves to sharing, not responses.
     await expectStep(7);
-  });
+    expect(screen.getByTestId("browser-frame")).toHaveTextContent("/proposals");
+    expect(callout()).toHaveTextContent("Open the vendor invitation workflow");
+    expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
+  }, 10_000);
+
+  it("requires Share on the live Northstar proposal before opening the campaign", async () => {
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 7 });
+
+    await expectStep(7);
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+    expect(screen.getByTestId("share-northstar-proposal")).toHaveAccessibleName(
+      "Share Northstar Leadership Summit 2026",
+    );
+    expect(screen.queryByTestId("email-recipients")).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("share-northstar-proposal"));
+
+    await expectStep(8);
+    expect(screen.getByTestId("browser-frame")).toHaveTextContent(
+      "/email/send-email?proposalId=nls-2026-rfp-01",
+    );
+    expect(callout()).toHaveTextContent("Review and send the proposal invitation");
+    const interaction = emit.mock.calls
+      .map((call) => call[0] as DemoEvent)
+      .find((event) => event.name === "demo_step_interaction");
+    expect(interaction).toMatchObject({
+      totalSteps: 11,
+      stepNumber: 7,
+      stepId: "share",
+      interactionId: "share.open-campaign",
+    });
+  }, 10_000);
+
+  it("keeps responses gated through the complete reviewed campaign workflow", async () => {
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 8 });
+
+    await expectStep(8);
+    expect(screen.getByTestId("email-proposal-select")).toHaveValue("northstar");
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+    expect(screen.getByTestId("generate-personalized-draft")).toBeDisabled();
+    expect(screen.getByTestId("send-campaign")).toBeDisabled();
+    expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
+    expect(callout()).toHaveTextContent("Enter a valid fictional sample vendor email");
+
+    await user.type(screen.getByTestId("email-recipients"), "not-an-email");
+    expect(screen.getByTestId("email-recipients")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter one or more valid fictional sample email addresses",
+    );
+    expect(screen.getByTestId("generate-personalized-draft")).toBeDisabled();
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+
+    await user.clear(screen.getByTestId("email-recipients"));
+    await user.type(
+      screen.getByTestId("email-recipients"),
+      "bids@signalhouse.example",
+    );
+    expect(screen.getByTestId("generate-personalized-draft")).toBeEnabled();
+    expect(callout()).toHaveTextContent("Click Generate personalized draft");
+
+    await user.click(screen.getByTestId("generate-personalized-draft"));
+    expect(
+      (screen.getByTestId("email-subject") as HTMLInputElement).value,
+    ).toContain("Northstar Leadership Summit 2026");
+    expect(
+      (screen.getByTestId("email-message") as HTMLTextAreaElement).value,
+    ).toContain("secure, recipient-specific link");
+    expect(callout()).toHaveTextContent("Confirm the recipients and invitation text");
+    expect(screen.getByTestId("send-campaign")).toBeDisabled();
+
+    const review = screen.getByTestId("email-review-confirmation");
+    const subject = screen.getByTestId("email-subject");
+    await user.clear(subject);
+    expect(subject).toHaveValue("");
+    expect(subject).toHaveAttribute("data-demo-anchor", "campaign-subject");
+    expect(review).toBeDisabled();
+    expect(screen.getByTestId("send-campaign")).toBeDisabled();
+    await waitFor(
+      () => expect(callout()).toHaveTextContent("Add an invitation subject"),
+      { timeout: 3000 },
+    );
+
+    await user.type(subject, "Invitation to respond: Northstar Leadership Summit 2026");
+    await waitFor(
+      () => expect(callout()).toHaveTextContent("Confirm the recipients and invitation text"),
+      { timeout: 3000 },
+    );
+    expect(review).toBeEnabled();
+    await user.click(review);
+    expect(review).toBeChecked();
+    expect(screen.getByTestId("send-campaign")).toBeEnabled();
+    expect(callout()).toHaveTextContent("Click Send Campaign");
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+
+    await user.type(subject, " — revised");
+    expect(review).not.toBeChecked();
+    expect(screen.getByTestId("send-campaign")).toBeDisabled();
+    await waitFor(
+      () => expect(callout()).toHaveTextContent("Confirm the recipients and invitation text"),
+      { timeout: 3000 },
+    );
+    await user.click(review);
+    expect(screen.getByTestId("send-campaign")).toBeEnabled();
+
+    await user.click(screen.getByTestId("send-campaign"));
+    expect(screen.getByTestId("send-campaign")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+    expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
+
+    expect(
+      await screen.findByTestId("campaign-sent-status", {}, { timeout: 3000 }),
+    ).toHaveTextContent("Campaign sent");
+    expect(screen.getByTestId("campaign-view-responses")).toBeInTheDocument();
+    await waitFor(
+      () => expect(callout()).toHaveTextContent("Click View vendor responses"),
+      { timeout: 3000 },
+    );
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+    expect(
+      emit.mock.calls
+        .map((call) => call[0] as DemoEvent)
+        .filter((event) => event.name === "demo_step_interaction"),
+    ).toHaveLength(0);
+
+    await user.click(screen.getByTestId("campaign-view-responses"));
+    await expectStep(9);
+    const interaction = emit.mock.calls
+      .map((call) => call[0] as DemoEvent)
+      .find((event) => event.name === "demo_step_interaction");
+    expect(interaction).toMatchObject({
+      totalSteps: 11,
+      stepNumber: 8,
+      stepId: "campaign",
+      interactionId: "campaign.view-responses",
+    });
+  }, 15_000);
+
+  it("replays a clean campaign after stepping back from responses", async () => {
+    const { user } = renderPlayer({ kind: "step", stepNumber: 9 });
+
+    await expectStep(9);
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
+
+    await expectStep(8);
+    expect(screen.getByTestId("browser-frame")).toHaveTextContent(
+      "/email/send-email?proposalId=nls-2026-rfp-01",
+    );
+    expect(callout()).toHaveTextContent("Enter a valid fictional sample vendor email");
+    expect(callout()).not.toHaveTextContent("Click View vendor responses");
+    expect(
+      await screen.findByTestId("email-subject", {}, { timeout: 4000 }),
+    ).toHaveValue(campaignInvitationCopy.defaultSubject);
+    expect(
+      await screen.findByTestId("email-message", {}, { timeout: 4000 }),
+    ).toHaveValue(campaignInvitationCopy.defaultMessage);
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+  }, 10_000);
 
   it("matches the real eight-section editor and keeps publish gated", async () => {
     const { user } = renderPlayer({ kind: "step", stepNumber: 6 });
@@ -302,15 +474,15 @@ describe("scene continuity", () => {
   });
 
   it("hydrates a deep link with the state its scene assumes", async () => {
-    renderPlayer({ kind: "step", stepNumber: 8 });
+    renderPlayer({ kind: "step", stepNumber: 10 });
 
-    await expectStep(8);
+    await expectStep(10);
     expect(screen.getByTestId("inspect-gate")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Requirement matrix/i })).toBeInTheDocument();
   });
 
   it("closes comparison evidence and continues through one clear action", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 8 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 10 });
 
     await user.click(screen.getByTestId("inspect-gate"));
     expect(screen.getByTestId("evidence-drawer")).toBeInTheDocument();
@@ -319,19 +491,17 @@ describe("scene continuity", () => {
     await user.click(screen.getByTestId("evidence-close-continue"));
 
     expect(screen.queryByTestId("evidence-drawer")).not.toBeInTheDocument();
-    await expectStep(9);
+    await expectStep(11);
   });
 });
 
 describe("restart and finish", () => {
   it("restarts to step 1 with a clean scene", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 6 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 8 });
 
-    await expectStep(6);
-    await completeDraftReview(user);
-    await user.click(screen.getByTestId("publish-proposal"));
-    await user.click(screen.getByTestId("confirm-publish"));
-    expect(screen.getByTestId("view-vendor-responses")).toBeInTheDocument();
+    await expectStep(8);
+    expect(await sendCampaign(user)).toHaveTextContent("Campaign sent");
+    expect(screen.getByTestId("campaign-view-responses")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("player-restart"));
 
@@ -341,15 +511,17 @@ describe("restart and finish", () => {
       () => expect(screen.getByTestId("create-proposal")).toBeInTheDocument(),
       { timeout: 4000 },
     );
-    expect(screen.queryByTestId("view-vendor-responses")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("campaign-sent-status")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("share-northstar-proposal")).not.toBeInTheDocument();
     expect(screen.getByTestId("player-next")).toBeDisabled();
     expect(names(emit)).toContain("demo_restarted");
   });
 
   it("finishes on the last step and can restart from the finish card", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 9 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 11 });
 
-    await expectStep(9);
+    await expectStep(11);
     await user.click(screen.getByTestId("finish-tour"));
 
     await waitFor(() => expect(screen.getByTestId("finish-card")).toBeInTheDocument(), {
@@ -405,7 +577,7 @@ describe("restart and finish", () => {
   it("joins the waitlist and records the CTA without exposing the email", async () => {
     emailjsSendMock.mockResolvedValueOnce({ status: 200, text: "OK" });
     const { user, emit } = renderPlayer({ kind: "finish" });
-    expect(screen.getByTestId("player-controls")).toHaveTextContent("9 of 9");
+    expect(screen.getByTestId("player-controls")).toHaveTextContent("11 of 11");
 
     await user.type(
       screen.getByTestId("tour-finish-waitlist-email"),

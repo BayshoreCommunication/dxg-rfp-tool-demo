@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -292,6 +291,7 @@ export default function PublishScene() {
     0,
   );
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const publishedSuccessRef = useRef<HTMLDivElement>(null);
   const [aiSuggestionSection, setAiSuggestionSection] = useState<string | null>(null);
   const [editableDraft, setEditableDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(draftSections.map((section) => [section.id, section.text])),
@@ -312,9 +312,18 @@ export default function PublishScene() {
     if (scene.draftReviewed) reviewHeadingRef.current?.focus();
   }, [scene.draftReviewed]);
 
-  const openResponses = () => {
+  useEffect(() => {
+    if (!published) return;
+    const frame = window.requestAnimationFrame(() => {
+      publishedSuccessRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [published]);
+
+  const confirmPublish = () => {
+    dispatchScene({ type: "confirm-publish" });
     if (phase === "explore") goToStep(7);
-    else completeInteraction("publish.view-responses");
+    else completeInteraction("publish.confirm");
   };
 
   return (
@@ -328,7 +337,7 @@ export default function PublishScene() {
           type="button"
           disabled
           title="Available in the full product"
-          className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-400 shadow-sm"
+          className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-400 shadow-sm"
         >
           <PencilLine size={14} aria-hidden />
           Edit all details
@@ -646,16 +655,12 @@ export default function PublishScene() {
                   </p>
                 </div>
                 {published ? (
-                  <button
-                    type="button"
-                    data-demo-anchor="publish-view-responses"
-                    data-testid="view-vendor-responses"
-                    onClick={openResponses}
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0069a0] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#005580] sm:w-auto"
+                  <span
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-emerald-800 sm:w-auto"
                   >
-                    View vendor responses
-                    <ArrowRight size={15} aria-hidden />
-                  </button>
+                    <Check size={15} aria-hidden />
+                    Published
+                  </span>
                 ) : (
                   <button
                     type="button"
@@ -670,7 +675,14 @@ export default function PublishScene() {
                 )}
               </div>
 
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+              <div
+                ref={publishedSuccessRef}
+                data-demo-anchor={published ? "publish-success" : undefined}
+                data-testid={published ? "publish-success" : undefined}
+                role={published ? "status" : undefined}
+                tabIndex={published ? -1 : undefined}
+                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 outline-none focus-visible:ring-4 focus-visible:ring-emerald-200"
+              >
                 <p className="flex items-start gap-2 text-sm font-semibold text-emerald-900">
                   <Check size={17} className="mt-0.5 shrink-0" aria-hidden />
                   {published
@@ -772,7 +784,7 @@ export default function PublishScene() {
             <button
               type="button"
               data-testid="confirm-publish"
-              onClick={() => dispatchScene({ type: "confirm-publish" })}
+              onClick={confirmPublish}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0069a0] px-4 text-sm font-bold text-white transition-colors hover:bg-[#005580]"
             >
               <Globe size={15} aria-hidden />

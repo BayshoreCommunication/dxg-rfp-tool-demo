@@ -353,7 +353,7 @@ export const proposalOutline = [
 ] as const;
 
 /* ------------------------------------------------------------------ */
-/* Step 7 — vendor responses                                           */
+/* Step 9 — vendor responses                                           */
 /* ------------------------------------------------------------------ */
 
 export const vendorResponses: VendorResponse[] = [
@@ -411,10 +411,10 @@ export const vendorById = (id: VendorId): VendorResponse => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Step 8 — comparison                                                 */
+/* Step 10 — comparison                                                */
 /* ------------------------------------------------------------------ */
 
-/** The requirement the guided tour asks the viewer to inspect in step 8. */
+/** The requirement the guided tour asks the viewer to inspect in step 10. */
 export const gatedRequirementId = "backup-stream";
 
 export const comparisonRequirements: ComparisonRequirement[] = [
@@ -727,7 +727,7 @@ export const comparisonRequirements: ComparisonRequirement[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Step 9 — advisory recommendation                                    */
+/* Step 11 — advisory recommendation                                   */
 /* ------------------------------------------------------------------ */
 
 export const recommendation = {

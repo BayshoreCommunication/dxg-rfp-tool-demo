@@ -29,7 +29,8 @@ const navItems = [
 
 const navStepById: Partial<Record<(typeof navItems)[number]["id"], number>> = {
   proposals: 1,
-  "vendor-responses": 7,
+  email: 8,
+  "vendor-responses": 9,
 };
 
 export type ProductHeaderMode = "page" | "workspace" | "hidden";
@@ -88,7 +89,7 @@ function WorkspaceHeader({
   return (
     <header
       data-testid="product-header"
-      className="mb-5 flex min-h-10 flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-5 flex min-h-11 flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-600 sm:text-sm">
         <button
@@ -96,7 +97,7 @@ function WorkspaceHeader({
           onClick={onBack}
           disabled={!onBack}
           title={onBack ? "Back to all proposals" : "Navigation unlocks in Explore mode"}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-1.5 text-slate-600 transition-colors enabled:hover:bg-slate-100 enabled:hover:text-slate-900 disabled:cursor-not-allowed"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1.5 text-slate-600 transition-colors enabled:hover:bg-slate-100 enabled:hover:text-slate-900 disabled:cursor-not-allowed"
         >
           <ArrowLeft size={15} className="shrink-0" aria-hidden />
           <span className="hidden shrink-0 sm:inline">All proposals</span>
@@ -223,7 +224,7 @@ export default function ProductShell({
             disabled={!navigationEnabled}
             onClick={() => goToStep(3)}
             title={navigationEnabled ? "Open AI assistant" : "Navigation unlocks in Explore mode"}
-            className="grid h-10 w-10 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
+            className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
           >
             <Bot size={19} aria-hidden />
             <span className="sr-only">AI assistant</span>
@@ -232,7 +233,7 @@ export default function ProductShell({
             type="button"
             disabled
             title="Notifications are available in the full product"
-            className="relative grid h-10 w-10 cursor-not-allowed place-items-center rounded-xl text-slate-400"
+            className="relative grid h-11 w-11 cursor-not-allowed place-items-center rounded-xl text-slate-400"
           >
             <Bell size={19} aria-hidden />
             <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-white" />
@@ -242,7 +243,7 @@ export default function ProductShell({
             type="button"
             disabled
             title="Sign out is available in the full product"
-            className="grid h-10 w-10 cursor-not-allowed place-items-center rounded-xl text-slate-400"
+            className="grid h-11 w-11 cursor-not-allowed place-items-center rounded-xl text-slate-400"
           >
             <LogOut size={19} aria-hidden />
             <span className="sr-only">Sign out</span>
@@ -264,7 +265,7 @@ export default function ProductShell({
               disabled={!navigationEnabled}
               onClick={() => goToStep(3)}
               title={navigationEnabled ? "Open AI assistant" : "Navigation unlocks in Explore mode"}
-              className="grid h-10 w-10 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
+              className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
             >
               <Bot size={18} aria-hidden />
               <span className="sr-only">AI assistant</span>
@@ -273,7 +274,7 @@ export default function ProductShell({
               type="button"
               disabled
               title="Notifications are available in the full product"
-              className="relative grid h-10 w-10 cursor-not-allowed place-items-center rounded-xl"
+              className="relative grid h-11 w-11 cursor-not-allowed place-items-center rounded-xl"
             >
               <Bell size={18} aria-hidden />
               <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-white" />

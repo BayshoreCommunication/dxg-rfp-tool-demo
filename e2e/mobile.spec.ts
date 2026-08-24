@@ -17,7 +17,8 @@ test("the callout becomes a bottom sheet and never covers its target", async ({ 
   const targets = new Map([
     [1, "dashboard-create-proposal"],
     [4, "clarification-attendance"],
-    [8, "comparison-inspect-backup-stream"],
+    [8, "campaign-recipients"],
+    [10, "comparison-inspect-backup-stream"],
   ]);
 
   for (const [step, anchorId] of targets) {
@@ -73,7 +74,7 @@ test("mobile chrome keeps the product and player compact", async ({ page }) => {
 });
 
 test("the vendor matrix becomes a usable stacked layout", async ({ page }) => {
-  await page.goto("/demo/northstar?step=8");
+  await page.goto("/demo/northstar?step=10");
 
   // The wide matrix is not what a phone gets.
   await expect(page.locator("table")).toBeHidden();
@@ -101,7 +102,7 @@ test("the vendor matrix becomes a usable stacked layout", async ({ page }) => {
 });
 
 test("no scene scrolls sideways at phone width", async ({ page }) => {
-  for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+  for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
     await page.goto(`/demo/northstar?step=${step}`);
     await expect(page.getByTestId("tour-callout")).toBeVisible();
     await noHorizontalOverflow(page);

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import StatusChip from "@/components/ui/StatusChip";
+import { VENDOR_COMPARISON_STEP } from "@/data/tours";
 
 const requirementRows = [
   ["2.1", "At least 14,000 ANSI lumens per primary screen", "Page 3", "Yes"],
@@ -226,7 +227,7 @@ function AiJourney() {
             </div>
           </div>
           <Link
-            href="/demo/northstar?step=8"
+            href={`/demo/northstar?step=${VENDOR_COMPARISON_STEP}`}
             className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-xs font-extrabold text-brand-deep hover:text-[#005882]"
           >
             View full comparison <ArrowRight size={13} aria-hidden />

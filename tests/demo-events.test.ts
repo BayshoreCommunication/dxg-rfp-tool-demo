@@ -12,7 +12,7 @@ import {
 const stepEvent: DemoEvent = {
   name: "demo_step_viewed",
   tourId: "northstar",
-  totalSteps: 9,
+  totalSteps: 11,
   stepNumber: 3,
   stepId: "requirements",
   stepTitle: "Turn documents into cited requirements",

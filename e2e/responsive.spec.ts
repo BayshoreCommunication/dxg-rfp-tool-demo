@@ -75,6 +75,8 @@ const sceneIds = [
   "clarification",
   "readiness",
   "publish",
+  "dashboard",
+  "campaign",
   "responses",
   "comparison",
   "recommendation",
@@ -97,9 +99,11 @@ const stepAnchors: Record<number, string> = {
   4: "clarification-attendance",
   5: "proposal-check-readiness",
   6: "review-generated-draft",
-  7: "responses-compare",
-  8: "comparison-inspect-backup-stream",
-  9: "recommendation-finish",
+  7: "proposal-share-northstar",
+  8: "campaign-recipients",
+  9: "responses-compare",
+  10: "comparison-inspect-backup-stream",
+  11: "recommendation-finish",
 };
 
 const expectNoPageOverflow = async (page: Page) => {
@@ -129,7 +133,7 @@ const expectNoUnexpectedClipping = async (
       if (box.width <= 1 || box.height <= 1) return [];
       if (
         element.matches(
-          '.sr-only, .truncate, [role="progressbar"], [data-testid="product-scroll-region"], [data-allow-visual-clipping="true"]',
+          'input, textarea, select, .sr-only, .truncate, [role="progressbar"], [data-testid="product-scroll-region"], [data-allow-visual-clipping="true"]',
         ) ||
         window.getComputedStyle(element).textOverflow === "ellipsis"
       ) {
@@ -454,7 +458,7 @@ for (const viewport of viewports) {
         await expectNoPageOverflow(page);
         await expectDemoFitsViewport(page);
 
-        for (let stepNumber = 1; stepNumber <= 9; stepNumber += 1) {
+        for (let stepNumber = 1; stepNumber <= 11; stepNumber += 1) {
           await page.goto(`${route}?step=${stepNumber}`);
           await waitForFonts(page);
           await expectGuidedStateFits(
@@ -559,13 +563,51 @@ for (const viewport of viewports) {
             await expectGuidedStateFits(
               page,
               route,
-              stepNumber,
-              "publish-view-responses",
-              "published",
+              7,
+              "proposal-share-northstar",
+              "published and ready to share",
             );
           }
 
           if (stepNumber === 8) {
+            await page
+              .getByTestId("email-recipients")
+              .fill("bids@signalhouse.example, proposals@harborlight.example");
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "campaign-generate-draft",
+              "sample recipients ready",
+            );
+            await activate(page.getByTestId("generate-personalized-draft"));
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "campaign-review-confirmation",
+              "personalized invitation generated",
+            );
+            await page.getByTestId("email-review-confirmation").check();
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "campaign-send",
+              "invitation reviewed",
+            );
+            await activate(page.getByTestId("send-campaign"));
+            await expect(page.getByTestId("campaign-sent-status")).toBeVisible();
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "campaign-view-responses",
+              "campaign sent",
+            );
+          }
+
+          if (stepNumber === 10) {
             await activate(
               page
                 .locator('[data-demo-anchor="comparison-inspect-backup-stream"]:visible')
@@ -650,7 +692,7 @@ for (const viewport of viewports) {
       await activate(publishModal.getByRole("button", { name: "Cancel" }));
       await expect(publishModal).toBeHidden();
 
-      await page.goto("/demo/northstar?step=8");
+      await page.goto("/demo/northstar?step=10");
       await activate(
         page
           .locator('[data-demo-anchor="comparison-inspect-backup-stream"]:visible')
@@ -720,7 +762,7 @@ test("responsive modes switch at their intended boundaries", async ({ page }) =>
       includeHidden: true,
     });
     await expect(landingNav).toHaveCount(0);
-    await page.goto("/demo/northstar?step=8");
+    await page.goto("/demo/northstar?step=10");
     await waitForFonts(page);
     const productNav = page.getByRole("navigation", {
       name: "RFPilot sections",

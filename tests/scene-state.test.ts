@@ -1,12 +1,47 @@
 import {
+  campaignInvitationCopy,
+  campaignRecipientsAreValid,
   initialSceneState,
+  parseCampaignRecipients,
   sceneReducer,
   sceneStateForStep,
   type SceneState,
 } from "@/lib/scene-state";
 
+const TOTAL_STEPS = 11;
+const SAMPLE_RECIPIENTS =
+  "bids@signalhouse.example, proposals@harborlight.example";
+
 const reduce = (state: SceneState, ...actions: Parameters<typeof sceneReducer>[1][]) =>
   actions.reduce(sceneReducer, state);
+
+describe("campaign recipients", () => {
+  it("parses supported separators and requires every address to be valid", () => {
+    expect(
+      parseCampaignRecipients(
+        "bids@signalhouse.example; proposals@harborlight.example\nrfp@lakesidelive.example",
+      ),
+    ).toEqual([
+      "bids@signalhouse.example",
+      "proposals@harborlight.example",
+      "rfp@lakesidelive.example",
+    ]);
+    expect(campaignRecipientsAreValid(SAMPLE_RECIPIENTS)).toBe(true);
+    expect(campaignRecipientsAreValid("")).toBe(false);
+    expect(campaignRecipientsAreValid("not-an-email")).toBe(false);
+    expect(campaignRecipientsAreValid("bids@real-vendor.com")).toBe(false);
+    expect(
+      campaignRecipientsAreValid(
+        "bids@signalhouse.example, missing-at-sign.example",
+      ),
+    ).toBe(false);
+    expect(
+      campaignRecipientsAreValid(
+        "bids@signalhouse.example, buyer@real-vendor.com",
+      ),
+    ).toBe(false);
+  });
+});
 
 describe("sceneReducer", () => {
   it("creates the proposal workspace when the event brief is sent", () => {
@@ -95,37 +130,193 @@ describe("sceneReducer", () => {
     expect(sceneReducer(complete, { type: "review-draft" })).toBe(complete);
   });
 
-  it("closes the publish dialog when publication is confirmed", () => {
-    const state = reduce(
-      initialSceneState,
-      { type: "open-publish-dialog" },
-      { type: "confirm-publish" },
+  it("publishes only after the draft is reviewed and its dialog is open", () => {
+    expect(
+      sceneReducer(initialSceneState, { type: "open-publish-dialog" }),
+    ).toBe(initialSceneState);
+    expect(
+      sceneReducer(initialSceneState, { type: "confirm-publish" }),
+    ).toBe(initialSceneState);
+
+    const reviewed = { ...initialSceneState, draftReviewed: true };
+    expect(sceneReducer(reviewed, { type: "confirm-publish" })).toBe(reviewed);
+
+    const open = sceneReducer(reviewed, { type: "open-publish-dialog" });
+    expect(open.publishDialogOpen).toBe(true);
+    const published = sceneReducer(open, { type: "confirm-publish" });
+    expect(published.published).toBe(true);
+    expect(published.publishDialogOpen).toBe(false);
+  });
+
+  it("only opens the campaign from a published proposal", () => {
+    expect(
+      sceneReducer(initialSceneState, { type: "open-share-campaign" }),
+    ).toBe(initialSceneState);
+
+    const published = { ...initialSceneState, published: true };
+    const shared = sceneReducer(published, { type: "open-share-campaign" });
+    expect(shared.shareOpened).toBe(true);
+  });
+
+  it("ignores campaign edits and actions until publication has been shared", () => {
+    const actions: Parameters<typeof sceneReducer>[1][] = [
+      { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
+      { type: "set-campaign-subject", value: "Edited subject" },
+      { type: "set-campaign-message", value: "Edited message" },
+      { type: "generate-personalized-campaign" },
+      { type: "set-campaign-reviewed", reviewed: true },
+      { type: "request-campaign-send" },
+    ];
+
+    for (const action of actions) {
+      expect(sceneReducer(initialSceneState, action)).toBe(initialSceneState);
+    }
+
+    const published = { ...initialSceneState, published: true };
+    for (const action of actions) {
+      expect(sceneReducer(published, action)).toBe(published);
+    }
+
+    const shared = sceneReducer(published, { type: "open-share-campaign" });
+    const edited = sceneReducer(shared, actions[0]!);
+    expect(edited.campaignRecipients).toBe(SAMPLE_RECIPIENTS);
+  });
+
+  it("keeps campaign sending gated behind valid recipients, personalization, and review", () => {
+    const campaign = sceneStateForStep(8);
+    const invalid = reduce(
+      campaign,
+      { type: "set-campaign-recipients", value: "not-an-email" },
+      { type: "generate-personalized-campaign" },
+      { type: "set-campaign-reviewed", reviewed: true },
+      { type: "request-campaign-send" },
     );
-    expect(state.published).toBe(true);
-    expect(state.publishDialogOpen).toBe(false);
+    expect(invalid.campaignRecipients).toBe("not-an-email");
+    expect(invalid.campaignPersonalized).toBe(false);
+    expect(invalid.campaignReviewed).toBe(false);
+    expect(invalid.campaignStatus).toBe("draft");
+
+    const personalized = reduce(
+      campaign,
+      { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
+      { type: "generate-personalized-campaign" },
+    );
+    expect(personalized.campaignPersonalized).toBe(true);
+    expect(personalized.campaignSubject).toBe(
+      campaignInvitationCopy.personalizedSubject,
+    );
+    expect(personalized.campaignMessage).toBe(
+      campaignInvitationCopy.personalizedMessage,
+    );
+    expect(
+      sceneReducer(personalized, { type: "request-campaign-send" }),
+    ).toBe(personalized);
+
+    const reviewed = sceneReducer(personalized, {
+      type: "set-campaign-reviewed",
+      reviewed: true,
+    });
+    const sending = sceneReducer(reviewed, { type: "request-campaign-send" });
+    expect(reviewed.campaignReviewed).toBe(true);
+    expect(sending.campaignStatus).toBe("sending");
+
+    const sent = sceneReducer(sending, { type: "complete-campaign-send" });
+    expect(sent.campaignStatus).toBe("sent");
+    expect(
+      sceneReducer(sent, {
+        type: "set-campaign-recipients",
+        value: "another@example.com",
+      }),
+    ).toBe(sent);
+  });
+
+  it("clears campaign review when recipients or invitation copy change", () => {
+    const reviewed = reduce(
+      sceneStateForStep(8),
+      { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
+      { type: "generate-personalized-campaign" },
+      { type: "set-campaign-reviewed", reviewed: true },
+    );
+    expect(reviewed.campaignReviewed).toBe(true);
+
+    const changed = sceneReducer(reviewed, {
+      type: "set-campaign-recipients",
+      value: "new-vendor@example.com",
+    });
+    expect(changed.campaignPersonalized).toBe(true);
+    expect(changed.campaignReviewed).toBe(false);
+
+    const revisedSubject = sceneReducer(reviewed, {
+      type: "set-campaign-subject",
+      value: `${campaignInvitationCopy.personalizedSubject} — revised`,
+    });
+    expect(revisedSubject.campaignReviewed).toBe(false);
+
+    const blankSubject = sceneReducer(reviewed, {
+      type: "set-campaign-subject",
+      value: "   ",
+    });
+    expect(blankSubject.campaignReviewed).toBe(false);
+    expect(
+      sceneReducer(blankSubject, {
+        type: "set-campaign-reviewed",
+        reviewed: true,
+      }),
+    ).toBe(blankSubject);
+    expect(
+      sceneReducer(blankSubject, { type: "request-campaign-send" }),
+    ).toBe(blankSubject);
+
+    const subjectRestored = sceneReducer(blankSubject, {
+      type: "set-campaign-subject",
+      value: campaignInvitationCopy.personalizedSubject,
+    });
+    const reviewedAgain = sceneReducer(subjectRestored, {
+      type: "set-campaign-reviewed",
+      reviewed: true,
+    });
+    expect(reviewedAgain.campaignReviewed).toBe(true);
+
+    const blankMessage = sceneReducer(reviewedAgain, {
+      type: "set-campaign-message",
+      value: "",
+    });
+    expect(blankMessage.campaignReviewed).toBe(false);
+    expect(
+      sceneReducer(blankMessage, { type: "request-campaign-send" }),
+    ).toBe(blankMessage);
   });
 
   it("resets every flag", () => {
     const dirty = reduce(
-      initialSceneState,
-      { type: "create-proposal" },
-      { type: "add-sample-sources" },
-      { type: "request-analysis" },
-      { type: "set-ingest-phase", phase: "ready" },
-      { type: "extract-requirements" },
-      { type: "request-draft" },
-      { type: "complete-draft" },
-      { type: "review-draft" },
+      sceneStateForStep(8),
+      { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
+      { type: "generate-personalized-campaign" },
+      { type: "set-campaign-reviewed", reviewed: true },
+      { type: "request-campaign-send" },
+      { type: "complete-campaign-send" },
       { type: "open-fact-citation", factId: "union-labor" },
-      { type: "confirm-publish" },
+      { type: "open-evidence", requirementId: "backup-stream" },
+      { type: "request-comparison" },
     );
-    expect(sceneReducer(dirty, { type: "reset" })).toEqual(initialSceneState);
+    expect(dirty.campaignStatus).toBe("sent");
+    const reset = sceneReducer(dirty, { type: "reset" });
+    expect(reset).toEqual(initialSceneState);
+    expect(reset.campaignSubject).toBe(campaignInvitationCopy.defaultSubject);
+    expect(reset.campaignMessage).toBe(campaignInvitationCopy.defaultMessage);
   });
 });
 
 describe("sceneStateForStep", () => {
-  it("gives a deep link the prerequisite state its scene assumes", () => {
+  it("gives campaign and response deep links only their prerequisite state", () => {
+    const step7 = sceneStateForStep(7);
     const step8 = sceneStateForStep(8);
+    const step9 = sceneStateForStep(9);
+    const step10 = sceneStateForStep(10);
+
+    expect(step7.published).toBe(true);
+    expect(step7.shareOpened).toBe(false);
+
     expect(step8.sourcesAdded).toBe(true);
     expect(step8.ingestPhase).toBe("ready");
     expect(step8.requirementsExtracted).toBe(true);
@@ -133,7 +324,29 @@ describe("sceneStateForStep", () => {
     expect(step8.draftStatus).toBe("complete");
     expect(step8.draftReviewed).toBe(true);
     expect(step8.published).toBe(true);
-    expect(step8.comparisonRequested).toBe(true);
+    expect(step8.shareOpened).toBe(true);
+    expect(step8.campaignRecipients).toBe("");
+    expect(step8.campaignSubject).toBe(campaignInvitationCopy.defaultSubject);
+    expect(step8.campaignMessage).toBe(campaignInvitationCopy.defaultMessage);
+    expect(step8.campaignPersonalized).toBe(false);
+    expect(step8.campaignReviewed).toBe(false);
+    expect(step8.campaignStatus).toBe("draft");
+    expect(step8.comparisonRequested).toBe(false);
+
+    expect(step9.campaignStatus).toBe("sent");
+    expect(campaignRecipientsAreValid(step9.campaignRecipients)).toBe(true);
+    expect(step9.campaignSubject).toBe(
+      campaignInvitationCopy.personalizedSubject,
+    );
+    expect(step9.campaignMessage).toBe(
+      campaignInvitationCopy.personalizedMessage,
+    );
+    expect(step9.campaignPersonalized).toBe(true);
+    expect(step9.campaignReviewed).toBe(true);
+    expect(step9.comparisonRequested).toBe(false);
+
+    expect(step10.campaignStatus).toBe("sent");
+    expect(step10.comparisonRequested).toBe(true);
   });
 
   it("leaves step one untouched", () => {
@@ -141,7 +354,7 @@ describe("sceneStateForStep", () => {
   });
 
   it("never opens a drawer or modal for a deep link", () => {
-    for (let step = 1; step <= 9; step += 1) {
+    for (let step = 1; step <= TOTAL_STEPS; step += 1) {
       const state = sceneStateForStep(step);
       expect(state.openFactCitationId).toBeNull();
       expect(state.openEvidenceRequirementId).toBeNull();
@@ -159,17 +372,29 @@ describe("sceneStateForStep", () => {
       "readinessReviewed",
       "draftReviewed",
       "published",
+      "shareOpened",
+      "campaignPersonalized",
+      "campaignReviewed",
       "comparisonRequested",
     ] as const;
 
     for (const flag of flags) {
       let seenTrue = false;
-      for (let step = 1; step <= 9; step += 1) {
+      for (let step = 1; step <= TOTAL_STEPS; step += 1) {
         const value = sceneStateForStep(step)[flag];
         if (value) seenTrue = true;
         else expect(seenTrue).toBe(false);
       }
       expect(seenTrue).toBe(true);
+    }
+  });
+
+  it("does not pre-send the campaign until the responses step", () => {
+    for (let step = 1; step <= 8; step += 1) {
+      expect(sceneStateForStep(step).campaignStatus).toBe("draft");
+    }
+    for (let step = 9; step <= TOTAL_STEPS; step += 1) {
+      expect(sceneStateForStep(step).campaignStatus).toBe("sent");
     }
   });
 });

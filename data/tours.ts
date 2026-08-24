@@ -7,7 +7,10 @@
  * second tour only needs another entry here plus its scenes.
  */
 
-import type { SceneState } from "@/lib/scene-state";
+import {
+  campaignRecipientsAreValid,
+  type SceneState,
+} from "@/lib/scene-state";
 
 export type SceneId =
   | "dashboard"
@@ -16,6 +19,7 @@ export type SceneId =
   | "clarification"
   | "readiness"
   | "publish"
+  | "campaign"
   | "responses"
   | "comparison"
   | "recommendation";
@@ -118,7 +122,7 @@ export const northstarTour: Tour = {
   },
   finish: {
     title: "Your proposal workflow, from first prompt to decision",
-    body: "You created a proposal in the same AI workspace planners use, generated a reviewable draft, published it with human control, and compared responses against cited evidence.",
+    body: "You created a proposal in the same AI workspace planners use, generated a reviewable draft, published it with human control, invited vendors through a reviewed campaign, and compared responses against cited evidence.",
     primaryCta: "Join our waitlist",
     secondaryCta: "Restart tour",
     tertiaryCta: "Explore the product demo",
@@ -258,7 +262,7 @@ export const northstarTour: Tour = {
       title: "Review the real eight-section proposal builder",
       body: (state) =>
         state.published
-          ? "Published and live. Vendors can submit, but nothing has been selected. Open the responses that came back."
+          ? "Published and live. Return to the proposal list to share the secure response link with vendors before reviewing what comes back."
           : state.draftReviewed
             ? "The draft is open for final review. Publishing remains a separate, explicit human action."
             : state.draftReviewStep > 0
@@ -266,7 +270,7 @@ export const northstarTour: Tour = {
               : "Open the proposal review, then work through the same eight sections and per-field AI controls shown in the real product.",
       actionHint: (state) =>
         state.published
-          ? "Click View vendor responses"
+          ? "Opening proposal sharing"
           : state.draftReviewed
             ? "Click Publish proposal, then confirm"
             : state.draftReviewStep === 8
@@ -274,10 +278,10 @@ export const northstarTour: Tour = {
               : state.draftReviewStep > 0
                 ? "Click Save & continue"
                 : "Click Review & edit draft",
-      requiredInteraction: "publish.view-responses",
+      requiredInteraction: "publish.confirm",
       anchor: (state) =>
         state.published
-          ? "publish-view-responses"
+          ? "publish-success"
           : state.draftReviewed
             ? "publish-button"
             : state.draftReviewStep === 8
@@ -289,14 +293,88 @@ export const northstarTour: Tour = {
       advance: "auto",
     },
     {
-      id: "responses",
+      id: "share",
       number: 7,
+      scene: "dashboard",
+      navId: "proposals",
+      browserPath: "/proposals",
+      eyebrow: "Step 7 · Share the Proposal",
+      title: "Open the vendor invitation workflow",
+      body: "Northstar is now Submitted and Live in the proposal workspace. Share starts a recipient-specific invitation; it does not expose an unreviewed public link.",
+      actionHint: "Click Share on Northstar Leadership Summit 2026",
+      requiredInteraction: "share.open-campaign",
+      anchor: () => "proposal-share-northstar",
+      placement: "auto",
+      advance: "auto",
+    },
+    {
+      id: "campaign",
+      number: 8,
+      scene: "campaign",
+      navId: "email",
+      browserPath: "/email/send-email?proposalId=nls-2026-rfp-01",
+      eyebrow: "Step 8 · Invite Vendors",
+      title: "Review and send the proposal invitation",
+      body: (state) => {
+        if (state.campaignStatus === "sent") {
+          return "The invitation campaign is sent and every fictional sample vendor has a recipient-specific access link. Now open the responses that arrived before the deadline.";
+        }
+        if (!campaignRecipientsAreValid(state.campaignRecipients)) {
+          return "The published proposal is already selected. Add at least one fictional sample vendor address so RFPilot can prepare a secure recipient-specific invitation.";
+        }
+        if (!state.campaignPersonalized) {
+          return "Generate the event-specific subject and message. The result stays editable, so a planner keeps control of the final invitation.";
+        }
+        if (!state.campaignSubject.trim()) {
+          return "Add a subject before confirming the final invitation review.";
+        }
+        if (!state.campaignMessage.trim()) {
+          return "Add an invitation message before confirming the final review.";
+        }
+        if (!state.campaignReviewed) {
+          return "Review the recipients and invitation text, then confirm that the campaign is ready for the explicit final send.";
+        }
+        if (state.campaignStatus === "sending") {
+          return "RFPilot is sending the invitation campaign. No real email is sent from this deterministic product demo.";
+        }
+        return "The recipients and personalized invitation are reviewed. Send the campaign to open the secure response path for each vendor.";
+      },
+      actionHint: (state) => {
+        if (state.campaignStatus === "sent") return "Click View vendor responses";
+        if (!campaignRecipientsAreValid(state.campaignRecipients)) {
+          return "Enter a valid fictional sample vendor email";
+        }
+        if (!state.campaignPersonalized) return "Click Generate personalized draft";
+        if (!state.campaignSubject.trim()) return "Add an invitation subject";
+        if (!state.campaignMessage.trim()) return "Add an invitation message";
+        if (!state.campaignReviewed) return "Confirm the recipients and invitation text";
+        if (state.campaignStatus === "sending") return "Sending the campaign";
+        return "Click Send Campaign";
+      },
+      requiredInteraction: "campaign.view-responses",
+      anchor: (state) => {
+        if (state.campaignStatus === "sent") return "campaign-view-responses";
+        if (!campaignRecipientsAreValid(state.campaignRecipients)) {
+          return "campaign-recipients";
+        }
+        if (!state.campaignPersonalized) return "campaign-generate-draft";
+        if (!state.campaignSubject.trim()) return "campaign-subject";
+        if (!state.campaignMessage.trim()) return "campaign-message";
+        if (!state.campaignReviewed) return "campaign-review-confirmation";
+        return "campaign-send";
+      },
+      placement: "auto",
+      advance: "auto",
+    },
+    {
+      id: "responses",
+      number: 9,
       scene: "responses",
       navId: "vendor-responses",
       browserPath: "/vendor-responses/nls-2026-rfp-01",
-      eyebrow: "Step 7 · Responses",
+      eyebrow: "Step 9 · Responses",
       title: "See normalized vendor responses",
-      body: "Published proposals collect every immutable vendor submission in one inbox, with source readiness and review status visible before comparison.",
+      body: "After the invitation campaign, every immutable vendor submission lands in one inbox with source readiness and review status visible before comparison.",
       actionHint: "Click Compare 3 responses",
       requiredInteraction: "responses.compare",
       anchor: () => "responses-compare",
@@ -305,11 +383,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "comparison",
-      number: 8,
+      number: 10,
       scene: "comparison",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/requirements",
-      eyebrow: "Step 8 · Evidence",
+      eyebrow: "Step 10 · Evidence",
       title: "Compare requirements, terms, and risk",
       body: (_state, complete) =>
         complete
@@ -323,11 +401,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "recommendation",
-      number: 9,
+      number: 11,
       scene: "recommendation",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/overview",
-      eyebrow: "Step 9 · Advisory recommendation",
+      eyebrow: "Step 11 · Advisory recommendation",
       title: "Reach an evidence-backed recommendation",
       body: "One vendor stands out on gates, coverage, risk, and value. It is labeled advisory because the decision is not RFPilot's to make.",
       actionHint: "Click Finish tour",
@@ -345,4 +423,4 @@ export const getTour = (id: string): Tour | undefined =>
   tours.find((tour) => tour.id === id);
 
 /** Step number the landing page's "Jump to vendor comparison" link opens. */
-export const VENDOR_COMPARISON_STEP = 8;
+export const VENDOR_COMPARISON_STEP = 10;

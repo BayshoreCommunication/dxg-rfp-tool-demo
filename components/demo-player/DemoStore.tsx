@@ -71,6 +71,8 @@ const INGEST_SCAN_MS = 320;
 const INGEST_READ_MS = 380;
 /** Short deterministic beat used by the simulated Generate Draft action. */
 const DRAFT_GENERATION_MS = 1200;
+/** Short deterministic beat used by the simulated vendor invitation send. */
+const CAMPAIGN_SEND_MS = 850;
 
 export function DemoProvider({
   tour,
@@ -374,6 +376,15 @@ export function DemoProvider({
     );
     return () => clearTimeout(timer);
   }, [scene.draftStatus]);
+
+  useEffect(() => {
+    if (scene.campaignStatus !== "sending") return undefined;
+    const timer = setTimeout(
+      () => dispatchScene({ type: "complete-campaign-send" }),
+      CAMPAIGN_SEND_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [scene.campaignStatus]);
 
   /* ---------------------------------------------------------------- */
   /* Step view telemetry                                               */

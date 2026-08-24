@@ -7,6 +7,7 @@ import type { SceneId } from "@/data/tours";
 import ClarificationScene from "./ClarificationScene";
 import ComparisonScene from "./ComparisonScene";
 import DashboardScene from "./DashboardScene";
+import EmailCampaignScene from "./EmailCampaignScene";
 import PublishScene from "./PublishScene";
 import ReadinessScene from "./ReadinessScene";
 import RecommendationScene from "./RecommendationScene";
@@ -21,6 +22,7 @@ const scenes: Record<SceneId, () => React.ReactElement> = {
   clarification: ClarificationScene,
   readiness: ReadinessScene,
   publish: PublishScene,
+  campaign: EmailCampaignScene,
   responses: ResponsesScene,
   comparison: ComparisonScene,
   recommendation: RecommendationScene,

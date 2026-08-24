@@ -24,10 +24,10 @@ test.describe("deep links", () => {
   });
 
   test("opens the demo at the requested step with a coherent scene", async ({ page }) => {
-    await page.goto("/demo/northstar?step=8");
+    await page.goto("/demo/northstar?step=10");
 
     await expect(page.getByTestId("welcome-card")).toBeHidden();
-    await expect(page.getByTestId("tour-callout")).toContainText("8 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("10 of 11");
     await expect(page.getByRole("heading", { name: "Requirement matrix" })).toBeVisible();
     await expect(page.getByTestId("inspect-gate")).toBeVisible();
   });
@@ -43,7 +43,7 @@ test.describe("deep links", () => {
     await page.goto("/demo/northstar?utm_source=deck&step=1");
     await expect(page.getByTestId("browser-frame")).toContainText("/proposals");
     await page.getByTestId("create-proposal").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
     await expect(page.getByTestId("browser-frame")).toContainText(
       "/proposals/add-new-proposal",
     );
@@ -54,8 +54,8 @@ test.describe("deep links", () => {
   test("the landing page shortcut jumps straight to the vendor comparison", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("jump-to-comparison").click();
-    await expect(page).toHaveURL(/step=8/);
-    await expect(page.getByTestId("tour-callout")).toContainText("8 of 9");
+    await expect(page).toHaveURL(/step=10/);
+    await expect(page.getByTestId("tour-callout")).toContainText("10 of 11");
   });
 });
 
@@ -78,10 +78,10 @@ test.describe("player controls", () => {
   test("Back returns to the previous step and replays it", async ({ page }) => {
     await page.goto("/demo/northstar?step=1");
     await page.getByTestId("create-proposal").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
 
     await page.getByRole("button", { name: "Previous step" }).click();
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
     await expect(page).toHaveURL(/step=1/);
     await expect(page.getByTestId("player-next")).toBeDisabled();
 
@@ -92,10 +92,10 @@ test.describe("player controls", () => {
   test("ArrowLeft steps back once the current step is complete", async ({ page }) => {
     await page.goto("/demo/northstar?step=1");
     await page.getByTestId("create-proposal").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("2 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
 
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
   });
 
   test("Restart returns to step 1 with a clean scene", async ({ page }) => {
@@ -103,11 +103,12 @@ test.describe("player controls", () => {
     await completeDraftReview(page);
     await page.getByTestId("publish-proposal").click();
     await page.getByTestId("confirm-publish").click();
-    await expect(page.getByTestId("view-vendor-responses")).toBeVisible();
+    await expect(page.getByTestId("tour-callout")).toContainText("7 of 11");
+    await expect(page.getByTestId("share-northstar-proposal")).toBeVisible();
 
     await page.getByTestId("player-restart").click();
 
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
     await expect(page).toHaveURL(/step=1/);
     await expect(page.getByTestId("create-proposal")).toBeVisible();
     await expect(page.getByTestId("player-next")).toBeDisabled();
@@ -155,7 +156,7 @@ test.describe("player controls", () => {
   });
 
   test("the finish summary close action returns to the product", async ({ page }) => {
-    await page.goto("/demo/northstar?step=9");
+    await page.goto("/demo/northstar?step=11");
     const trigger = page.getByTestId("finish-tour");
     await trigger.click();
 
@@ -197,7 +198,7 @@ test.describe("player controls", () => {
       ["requirements", "#matrix-title"],
       ["overview", "#overview-title"],
     ] as const) {
-      await page.goto("/demo/northstar?step=9");
+      await page.goto("/demo/northstar?step=11");
       await page.getByTestId("scene-recommendation").waitFor();
       await page.getByTestId(`intelligence-tab-${tab}`).click();
       await expect(page.locator(heading)).toBeVisible();
@@ -209,7 +210,7 @@ test.describe("player controls", () => {
     await page.getByTestId("finish-restart").click();
 
     await expect(page.getByTestId("finish-card")).toBeHidden();
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 9");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
     await expect(page.getByTestId("create-proposal")).toBeVisible();
   });
 
@@ -261,6 +262,6 @@ test.describe("drawers and modals", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("publish-modal")).toBeHidden();
     await expect(page.getByTestId("publish-proposal")).toBeVisible();
-    await expect(page.getByTestId("view-vendor-responses")).toBeHidden();
+    await expect(page.getByTestId("publish-success")).toBeHidden();
   });
 });
