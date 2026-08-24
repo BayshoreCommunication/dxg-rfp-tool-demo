@@ -18,7 +18,7 @@ export default function SourcesScene() {
   const sendBrief = () => {
     if (!prompt.trim() || sent) return;
     dispatchScene({ type: "request-analysis" });
-    if (phase === "explore") goToStep(5);
+    if (phase === "explore") goToStep(10);
     else completeInteraction("sources.send-brief");
   };
 

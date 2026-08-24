@@ -12,10 +12,10 @@ import {
 const stepEvent: DemoEvent = {
   name: "demo_step_viewed",
   tourId: "northstar",
-  totalSteps: 13,
-  stepNumber: 5,
+  totalSteps: 18,
+  stepNumber: 10,
   stepId: "requirements",
-  stepTitle: "Turn documents into cited requirements",
+  stepTitle: "Continue from chat or add optional evidence",
 };
 
 afterEach(() => clearDemoAnalyticsAdapters());

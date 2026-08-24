@@ -46,6 +46,15 @@ const filterTabs: Array<{ key: ProposalFilter; label: string }> = [
   { key: "saved", label: "SAVED" },
 ];
 
+const proposalActionOverviewStepIds = new Set([
+  "proposal-copy",
+  "proposal-view",
+  "proposal-edit",
+  "proposal-duplicate",
+  "proposal-delete",
+  "proposal-share",
+]);
+
 /**
  * Dates are relative to the frozen "today" in `data/demo-clock.ts`
  * (Monday, July 13, 2026). Northstar expires on the response deadline quoted
@@ -150,6 +159,7 @@ function ProposalCard({
   const meta =
     proposalMeta[proposal.id as keyof typeof proposalMeta] ?? proposalMeta.northstar;
   const live = proposal.status === "Published";
+  const isNorthstar = proposal.id === "northstar";
 
   return (
     <article
@@ -256,18 +266,55 @@ function ProposalCard({
             data-testid={proposal.id === "northstar" ? "proposal-action-overview" : undefined}
             className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end"
           >
-            <ProposalAction icon={<Copy size={15} />} label="Copy" />
-            <ProposalAction icon={<Eye size={15} />} label="View" />
-            <ProposalAction icon={<Edit3 size={15} />} label="Edit" />
-            <ProposalAction icon={<CopyPlus size={15} />} label="Duplicate" />
-            <ProposalAction icon={<Trash2 size={15} />} label="Delete" />
+            <ProposalAction
+              icon={<Copy size={15} />}
+              label="Copy"
+              demoAnchor={isNorthstar ? "proposal-action-copy-northstar" : undefined}
+              testId={isNorthstar ? "proposal-action-copy-northstar" : undefined}
+            />
+            <ProposalAction
+              icon={<Eye size={15} />}
+              label="View"
+              demoAnchor={isNorthstar ? "proposal-action-view-northstar" : undefined}
+              testId={isNorthstar ? "proposal-action-view-northstar" : undefined}
+            />
+            <ProposalAction
+              icon={<Edit3 size={15} />}
+              label="Edit"
+              demoAnchor={isNorthstar ? "proposal-action-edit-northstar" : undefined}
+              testId={isNorthstar ? "proposal-action-edit-northstar" : undefined}
+            />
+            <ProposalAction
+              icon={<CopyPlus size={15} />}
+              label="Duplicate"
+              demoAnchor={isNorthstar ? "proposal-action-duplicate-northstar" : undefined}
+              testId={isNorthstar ? "proposal-action-duplicate-northstar" : undefined}
+            />
+            <ProposalAction
+              icon={<Trash2 size={15} />}
+              label="Delete"
+              demoAnchor={isNorthstar ? "proposal-action-delete-northstar" : undefined}
+              testId={isNorthstar ? "proposal-action-delete-northstar" : undefined}
+            />
             <ProposalAction
               icon={<Share2 size={15} />}
               label="Share"
               emphasis
               onClick={shareEnabled ? onShare : undefined}
-              demoAnchor={shareEnabled ? "proposal-share-northstar" : undefined}
-              testId={shareEnabled ? "share-northstar-proposal" : undefined}
+              demoAnchor={
+                shareEnabled
+                  ? "proposal-share-northstar"
+                  : isNorthstar
+                    ? "proposal-action-share-northstar"
+                    : undefined
+              }
+              testId={
+                shareEnabled
+                  ? "share-northstar-proposal"
+                  : isNorthstar
+                    ? "proposal-action-share-northstar"
+                    : undefined
+              }
               accessibleLabel={`Share ${proposal.title}`}
             />
           </div>
@@ -289,7 +336,8 @@ export default function DashboardScene() {
 function DashboardSceneContent() {
   const { phase, step, scene, dispatchScene, completeInteraction, goToStep } = useDemo();
   const guidedShare = phase === "touring" && step.id === "share";
-  const guidedProposalOverview = phase === "touring" && step.id === "proposals";
+  const guidedProposalOverview =
+    phase === "touring" && proposalActionOverviewStepIds.has(step.id);
   const guidedNewProposal = phase === "touring" && step.id === "new-proposal";
   const guidedListLocked = guidedShare || guidedProposalOverview || guidedNewProposal;
   const [search, setSearch] = useState("");
@@ -339,7 +387,7 @@ function DashboardSceneContent() {
 
   const shareNorthstar = () => {
     dispatchScene({ type: "open-share-campaign" });
-    if (phase === "explore") goToStep(10);
+    if (phase === "explore") goToStep(15);
     else completeInteraction("share.open-campaign");
   };
 
@@ -352,7 +400,7 @@ function DashboardSceneContent() {
       headerAside={
         <NewProposalButton
           onClick={() => {
-            if (phase === "explore") goToStep(4);
+            if (phase === "explore") goToStep(9);
             else completeInteraction("dashboard.create-proposal");
           }}
         />

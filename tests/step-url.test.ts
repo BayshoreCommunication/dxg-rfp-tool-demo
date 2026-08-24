@@ -6,13 +6,13 @@ import {
   type DemoPosition,
 } from "@/lib/step-url";
 
-const TOTAL = 13;
+const TOTAL = 18;
 
 describe("parseStepParam", () => {
   it("returns a step position for a valid number", () => {
     expect(parseStepParam("4", TOTAL)).toEqual({ kind: "step", stepNumber: 4 });
     expect(parseStepParam("1", TOTAL)).toEqual({ kind: "step", stepNumber: 1 });
-    expect(parseStepParam("13", TOTAL)).toEqual({ kind: "step", stepNumber: 13 });
+    expect(parseStepParam("18", TOTAL)).toEqual({ kind: "step", stepNumber: 18 });
   });
 
   it("recognises the welcome and finish sentinels", () => {
@@ -28,7 +28,7 @@ describe("parseStepParam", () => {
       "  ",
       "0",
       "-3",
-      "14",
+      "19",
       "99999",
       "4.5",
       "four",
@@ -84,11 +84,11 @@ describe("buildStepSearch", () => {
 describe("positionToIndex", () => {
   it("converts a step number to a zero-based index", () => {
     expect(positionToIndex({ kind: "step", stepNumber: 1 }, TOTAL)).toBe(0);
-    expect(positionToIndex({ kind: "step", stepNumber: 13 }, TOTAL)).toBe(12);
+    expect(positionToIndex({ kind: "step", stepNumber: 18 }, TOTAL)).toBe(17);
   });
 
   it("clamps out-of-range values instead of returning an invalid index", () => {
-    expect(positionToIndex({ kind: "step", stepNumber: 99 }, TOTAL)).toBe(12);
+    expect(positionToIndex({ kind: "step", stepNumber: 99 }, TOTAL)).toBe(17);
     expect(positionToIndex({ kind: "step", stepNumber: -1 }, TOTAL)).toBe(0);
   });
 

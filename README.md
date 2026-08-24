@@ -1,7 +1,7 @@
 # RFPilot interactive demo
 
 A self-contained, click-through product demo for RFPilot. A prospect can follow
-a thirteen-step tour of a realistic RFPilot workspace — turning an event brief
+an eighteen-step tour of a realistic RFPilot workspace — turning an event brief
 into cited requirements, resolving a gap, publishing under human control,
 reviewing and sending a simulated vendor invitation campaign, and comparing
 responses against the evidence behind each verdict.
@@ -48,7 +48,7 @@ Playwright needs its browser once: `npx playwright install chromium`.
 
 Both demo routes accept a `?step=` query parameter:
 
-- `?step=1` … `?step=13` — open at that step
+- `?step=1` … `?step=18` — open at that step
 - `?step=welcome` — the welcome card (the default)
 - `?step=finish` — the finish screen
 
@@ -104,21 +104,30 @@ Each step in `data/tours.ts` owns its own copy:
 ```ts
 {
   id: "requirements",
-  number: 5,
+  number: 10,
   scene: "requirements",
-  eyebrow: "Step 5 · Cited extraction",
-  title: "Turn documents into cited requirements",
-  body: "Every extracted fact carries a citation…",
-  actionHint: "Open the citation on Union venue conditions",
-  requiredInteraction: "requirements.open-citation",
-  anchor: () => "fact-citation-union-labor",
-  advance: "manual",
+  eyebrow: "Step 10 · Provide Information",
+  title: "Continue from chat or add optional evidence",
+  body: (state) =>
+    state.sourcesAdded
+      ? "The optional sources are ready for cited extraction."
+      : "Continue from the conversation or add sample files.",
+  actionHint: (state) =>
+    state.sourcesAdded
+      ? "Click Extract requirements"
+      : "Choose a conversation-only or evidence-backed path",
+  requiredInteraction: "requirements.continue",
+  anchor: (state) =>
+    state.sourcesAdded
+      ? "assistant-extract-requirements"
+      : "assistant-continue-from-chat",
+  advance: "auto",
 }
 ```
 
 `body` and `actionHint` may be a plain string or a function of the scene state,
-which is how a step re-words itself mid-way (for example step 5 switches from
-"Click Use sample files" to "Click Analyze sources" once the files are attached).
+which is how a step re-words itself mid-way (for example step 10 switches from
+the path choice to "Click Extract requirements" once files are ready).
 
 `advance: "auto"` moves to the next step shortly after the required interaction.
 `advance: "manual"` unlocks Next instead, so the viewer can read whatever the
@@ -143,7 +152,7 @@ to `null` for a deliberate informational pause whose Next control starts enabled
 ```
 
 Deep-link the frame with the same query parameter, e.g.
-`/embed/northstar?step=12` to open on the vendor comparison.
+`/embed/northstar?step=17` to open on the vendor comparison.
 
 The embed route sends `Content-Security-Policy: frame-ancestors *` (see
 `next.config.ts`). Narrow that to your marketing domains once they are known.
@@ -163,7 +172,7 @@ with a `"*"` target origin.
 }
 ```
 
-Every `event` carries `name`, `tourId` (`"northstar"`), and `totalSteps` (`13`).
+Every `event` carries `name`, `tourId` (`"northstar"`), and `totalSteps` (`18`).
 
 | `event.name` | Additional fields | Fired when |
 |---|---|---|

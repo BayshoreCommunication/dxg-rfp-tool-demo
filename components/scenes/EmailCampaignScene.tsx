@@ -62,7 +62,7 @@ export default function EmailCampaignScene() {
   };
 
   const viewResponses = () => {
-    if (phase === "explore") goToStep(11);
+    if (phase === "explore") goToStep(16);
     else completeInteraction("campaign.view-responses");
   };
 
@@ -118,7 +118,7 @@ export default function EmailCampaignScene() {
                   type="button"
                   disabled={phase !== "explore"}
                   onClick={() => {
-                    if (phase === "explore") goToStep(8);
+                    if (phase === "explore") goToStep(13);
                   }}
                   title={
                     phase === "explore"

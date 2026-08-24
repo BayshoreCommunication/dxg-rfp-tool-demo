@@ -188,7 +188,7 @@ function AiJourney() {
             ))}
           </div>
           <Link
-            href="/demo/northstar?step=5"
+            href="/demo/northstar?step=10"
             className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-xs font-extrabold text-brand-deep hover:text-[#005882]"
           >
             View full requirement log <ArrowRight size={13} aria-hidden />

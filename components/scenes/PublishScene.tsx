@@ -322,7 +322,7 @@ export default function PublishScene() {
 
   const confirmPublish = () => {
     dispatchScene({ type: "confirm-publish" });
-    if (phase === "explore") goToStep(9);
+    if (phase === "explore") goToStep(14);
     else completeInteraction("publish.confirm");
   };
 

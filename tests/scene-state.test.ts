@@ -10,7 +10,7 @@ import {
   type SceneState,
 } from "@/lib/scene-state";
 
-const TOTAL_STEPS = 13;
+const TOTAL_STEPS = 18;
 const SAMPLE_RECIPIENTS =
   "bids@signalhouse.example, proposals@harborlight.example";
 
@@ -184,7 +184,7 @@ describe("sceneReducer", () => {
   });
 
   it("keeps campaign sending gated behind valid recipients and complete personalized copy", () => {
-    const campaign = sceneStateForStep(10);
+    const campaign = sceneStateForStep(15);
     const invalid = reduce(
       campaign,
       { type: "set-campaign-recipients", value: "not-an-email" },
@@ -228,7 +228,7 @@ describe("sceneReducer", () => {
 
   it("keeps valid invitation edits sendable without a manual review step", () => {
     const personalized = reduce(
-      sceneStateForStep(10),
+      sceneStateForStep(15),
       { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
       { type: "generate-personalized-campaign" },
     );
@@ -279,7 +279,7 @@ describe("sceneReducer", () => {
 
   it("resets every flag", () => {
     const dirty = reduce(
-      sceneStateForStep(10),
+      sceneStateForStep(15),
       { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
       { type: "generate-personalized-campaign" },
       { type: "request-campaign-send" },
@@ -297,74 +297,74 @@ describe("sceneReducer", () => {
 });
 
 describe("sceneStateForStep", () => {
-  it("prefills the typed clarification answers for the guided sixth step", () => {
-    const step5 = sceneStateForStep(5);
-    const step6 = sceneStateForStep(6);
+  it("prefills the typed clarification answers for the guided eleventh step", () => {
+    const step10 = sceneStateForStep(10);
+    const step11 = sceneStateForStep(11);
 
-    expect(step5.totalAttendance).toBe("");
-    expect(step5.eventStartDate).toBe("");
-    expect(step5.eventRoomCount).toBe("");
-    expect(step6.clarificationQuestionStep).toBe(1);
-    expect(step6.totalAttendance).toBe(
+    expect(step10.totalAttendance).toBe("");
+    expect(step10.eventStartDate).toBe("");
+    expect(step10.eventRoomCount).toBe("");
+    expect(step11.clarificationQuestionStep).toBe(1);
+    expect(step11.totalAttendance).toBe(
       clarificationSampleAnswers.totalAttendance,
     );
-    expect(step6.eventStartDate).toBe(
+    expect(step11.eventStartDate).toBe(
       clarificationSampleAnswers.eventStartDate,
     );
-    expect(step6.eventEndDate).toBe(clarificationSampleAnswers.eventEndDate);
-    expect(step6.eventRoomCount).toBe(
+    expect(step11.eventEndDate).toBe(clarificationSampleAnswers.eventEndDate);
+    expect(step11.eventRoomCount).toBe(
       clarificationSampleAnswers.eventRoomCount,
     );
-    expect(step6.clarificationChoiceId).toBeNull();
-    expect(step6.clarificationApplied).toBe(false);
+    expect(step11.clarificationChoiceId).toBeNull();
+    expect(step11.clarificationApplied).toBe(false);
   });
 
   it("gives campaign and response deep links only their prerequisite state", () => {
-    const step9 = sceneStateForStep(9);
-    const step10 = sceneStateForStep(10);
-    const step11 = sceneStateForStep(11);
-    const step12 = sceneStateForStep(12);
+    const step14 = sceneStateForStep(14);
+    const step15 = sceneStateForStep(15);
+    const step16 = sceneStateForStep(16);
+    const step17 = sceneStateForStep(17);
 
-    expect(step9.published).toBe(true);
-    expect(step9.shareOpened).toBe(false);
+    expect(step14.published).toBe(true);
+    expect(step14.shareOpened).toBe(false);
 
-    expect(step10.sourcesAdded).toBe(true);
-    expect(step10.ingestPhase).toBe("ready");
-    expect(step10.requirementsExtracted).toBe(true);
-    expect(step10.clarificationApplied).toBe(true);
-    expect(step10.draftStatus).toBe("complete");
-    expect(step10.draftReviewed).toBe(true);
-    expect(step10.published).toBe(true);
-    expect(step10.shareOpened).toBe(true);
-    expect(step10.campaignRecipients).toBe(campaignSampleRecipients);
-    expect(campaignRecipientsAreValid(step10.campaignRecipients)).toBe(true);
-    expect(step10.campaignSubject).toBe(campaignInvitationCopy.defaultSubject);
-    expect(step10.campaignMessage).toBe(campaignInvitationCopy.defaultMessage);
-    expect(step10.campaignPersonalized).toBe(false);
-    expect(step10.campaignStatus).toBe("draft");
-    expect(step10.comparisonRequested).toBe(false);
+    expect(step15.sourcesAdded).toBe(true);
+    expect(step15.ingestPhase).toBe("ready");
+    expect(step15.requirementsExtracted).toBe(true);
+    expect(step15.clarificationApplied).toBe(true);
+    expect(step15.draftStatus).toBe("complete");
+    expect(step15.draftReviewed).toBe(true);
+    expect(step15.published).toBe(true);
+    expect(step15.shareOpened).toBe(true);
+    expect(step15.campaignRecipients).toBe(campaignSampleRecipients);
+    expect(campaignRecipientsAreValid(step15.campaignRecipients)).toBe(true);
+    expect(step15.campaignSubject).toBe(campaignInvitationCopy.defaultSubject);
+    expect(step15.campaignMessage).toBe(campaignInvitationCopy.defaultMessage);
+    expect(step15.campaignPersonalized).toBe(false);
+    expect(step15.campaignStatus).toBe("draft");
+    expect(step15.comparisonRequested).toBe(false);
 
-    expect(step11.campaignStatus).toBe("sent");
-    expect(campaignRecipientsAreValid(step11.campaignRecipients)).toBe(true);
-    expect(step11.campaignSubject).toBe(
+    expect(step16.campaignStatus).toBe("sent");
+    expect(campaignRecipientsAreValid(step16.campaignRecipients)).toBe(true);
+    expect(step16.campaignSubject).toBe(
       campaignInvitationCopy.personalizedSubject,
     );
-    expect(step11.campaignMessage).toBe(
+    expect(step16.campaignMessage).toBe(
       campaignInvitationCopy.personalizedMessage,
     );
-    expect(step11.campaignPersonalized).toBe(true);
-    expect(step11.comparisonRequested).toBe(false);
+    expect(step16.campaignPersonalized).toBe(true);
+    expect(step16.comparisonRequested).toBe(false);
 
-    expect(step12.campaignStatus).toBe("sent");
-    expect(step12.comparisonRequested).toBe(true);
+    expect(step17.campaignStatus).toBe("sent");
+    expect(step17.comparisonRequested).toBe(true);
   });
 
-  it("keeps Dashboard, both Proposals steps, and new-proposal entry clean", () => {
-    for (const step of [1, 2, 3, 4]) {
+  it("keeps Dashboard, proposal actions, New Proposal, and Sources clean", () => {
+    for (let step = 1; step <= 9; step += 1) {
       expect(sceneStateForStep(step)).toEqual(initialSceneState);
     }
 
-    expect(sceneStateForStep(5)).toMatchObject({
+    expect(sceneStateForStep(10)).toMatchObject({
       proposalCreated: true,
       analysisRequested: true,
     });
@@ -406,10 +406,10 @@ describe("sceneStateForStep", () => {
   });
 
   it("does not pre-send the campaign until the responses step", () => {
-    for (let step = 1; step <= 10; step += 1) {
+    for (let step = 1; step <= 15; step += 1) {
       expect(sceneStateForStep(step).campaignStatus).toBe("draft");
     }
-    for (let step = 11; step <= TOTAL_STEPS; step += 1) {
+    for (let step = 16; step <= TOTAL_STEPS; step += 1) {
       expect(sceneStateForStep(step).campaignStatus).toBe("sent");
     }
   });

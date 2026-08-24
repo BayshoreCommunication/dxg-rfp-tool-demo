@@ -13,54 +13,64 @@ describe("tour configuration", () => {
     expect(tours).toContain(northstarTour);
   });
 
-  it("has thirteen steps numbered consecutively from one", () => {
-    expect(northstarTour.steps).toHaveLength(13);
+  it("has eighteen steps numbered consecutively from one", () => {
+    expect(northstarTour.steps).toHaveLength(18);
     northstarTour.steps.forEach((step, index) => {
       expect(step.number).toBe(index + 1);
     });
   });
 
-  it("starts with Dashboard, action review, New Proposal, then its workspace", () => {
+  it("walks through each proposal action before New Proposal and Sources", () => {
+    const dashboard = northstarTour.steps[0]!;
+    expect(dashboard).toMatchObject({
+      id: "dashboard",
+      scene: "dashboard-home",
+      navId: "dashboard",
+      browserPath: "/dashboard",
+      requiredInteraction: "dashboard.open-proposals",
+    });
+    expect(dashboard.anchor(initialSceneState)).toBe("dashboard-total-proposals");
+
     expect(
-      northstarTour.steps.slice(0, 4).map(({ id, scene, navId, browserPath }) => ({
-        id,
-        scene,
-        navId,
-        browserPath,
+      northstarTour.steps.slice(1, 7).map((step) => ({
+        id: step.id,
+        number: step.number,
+        scene: step.scene,
+        browserPath: step.browserPath,
+        requiredInteraction: step.requiredInteraction,
+        advance: step.advance,
+        anchor: step.anchor(initialSceneState),
       })),
     ).toEqual([
-      {
-        id: "dashboard",
-        scene: "dashboard-home",
-        navId: "dashboard",
-        browserPath: "/dashboard",
-      },
-      {
-        id: "proposals",
-        scene: "dashboard",
-        navId: "proposals",
-        browserPath: "/proposals",
-      },
-      {
-        id: "new-proposal",
-        scene: "dashboard",
-        navId: "proposals",
-        browserPath: "/proposals",
-      },
-      {
-        id: "sources",
-        scene: "sources",
-        navId: "proposals",
-        browserPath: "/proposals/add-new-proposal",
-      },
-    ]);
+      ["copy", 2],
+      ["view", 3],
+      ["edit", 4],
+      ["duplicate", 5],
+      ["delete", 6],
+      ["share", 7],
+    ].map(([action, number]) => ({
+      id: `proposal-${action}`,
+      number,
+      scene: "dashboard",
+      browserPath: "/proposals",
+      requiredInteraction: null,
+      advance: "manual",
+      anchor: `proposal-action-${action}-northstar`,
+    })));
 
-    const proposalOverview = northstarTour.steps[1]!;
-    expect(proposalOverview.requiredInteraction).toBeNull();
-    expect(proposalOverview.advance).toBe("manual");
-    expect(proposalOverview.anchor(initialSceneState)).toBe(
-      "proposal-actions-northstar",
-    );
+    expect(northstarTour.steps[7]).toMatchObject({
+      id: "new-proposal",
+      number: 8,
+      scene: "dashboard",
+      browserPath: "/proposals",
+      requiredInteraction: "dashboard.create-proposal",
+    });
+    expect(northstarTour.steps[8]).toMatchObject({
+      id: "sources",
+      number: 9,
+      scene: "sources",
+      browserPath: "/proposals/add-new-proposal",
+    });
   });
 
   it("gives every step a unique id and every interactive step a unique requirement", () => {
@@ -71,6 +81,11 @@ describe("tour configuration", () => {
     expect(new Set(requiredInteractions).size).toBe(requiredInteractions.length);
     expect(interactions).toEqual([
       "dashboard.open-proposals",
+      null,
+      null,
+      null,
+      null,
+      null,
       null,
       "dashboard.create-proposal",
       "sources.send-brief",
@@ -89,6 +104,11 @@ describe("tour configuration", () => {
   it("preserves the simulated product routes used by demo and embed consumers", () => {
     expect(northstarTour.steps.map((step) => step.browserPath)).toEqual([
       "/dashboard",
+      "/proposals",
+      "/proposals",
+      "/proposals",
+      "/proposals",
+      "/proposals",
       "/proposals",
       "/proposals",
       "/proposals/add-new-proposal",
@@ -123,21 +143,21 @@ describe("tour configuration", () => {
   });
 
   it("moves the anchor as the scene progresses on multi-part steps", () => {
-    const requirements = northstarTour.steps[4]!;
+    const requirements = northstarTour.steps[9]!;
     expect(requirements.anchor(initialSceneState)).toBe("assistant-continue-from-chat");
     expect(requirements.anchor({ ...initialSceneState, sourcesAdded: true })).toBe(
       "assistant-extract-requirements",
     );
 
-    const readiness = northstarTour.steps[6]!;
+    const readiness = northstarTour.steps[11]!;
     expect(readiness.anchor(initialSceneState)).toBe("proposal-check-readiness");
     expect(readiness.anchor({ ...initialSceneState, readinessReviewed: true })).toBe(
       "proposal-generate-draft",
     );
 
-    const clarification = northstarTour.steps[5]!;
+    const clarification = northstarTour.steps[10]!;
     expect(clarification.anchor(initialSceneState)).toBe("clarification-attendance");
-    const guidedClarification = sceneStateForStep(6);
+    const guidedClarification = sceneStateForStep(11);
     expect(clarification.anchor(guidedClarification)).toBe(
       "clarification-next-question",
     );
@@ -181,7 +201,7 @@ describe("tour configuration", () => {
       }),
     ).toBe("clarification-apply");
 
-    const publish = northstarTour.steps[7]!;
+    const publish = northstarTour.steps[12]!;
     expect(publish.anchor(initialSceneState)).toBe("review-generated-draft");
     expect(publish.anchor({ ...initialSceneState, draftReviewStep: 1 })).toBe(
       "proposal-review-next",
@@ -198,8 +218,8 @@ describe("tour configuration", () => {
 
     const campaign = northstarTour.steps.find((step) => step.id === "campaign")!;
     expect(campaign.anchor(initialSceneState)).toBe("campaign-recipients");
-    expect(campaign.anchor(sceneStateForStep(10))).toBe("campaign-generate-draft");
-    expect(sceneStateForStep(10).campaignRecipients).toBe(campaignSampleRecipients);
+    expect(campaign.anchor(sceneStateForStep(15))).toBe("campaign-generate-draft");
+    expect(sceneStateForStep(15).campaignRecipients).toBe(campaignSampleRecipients);
     expect(
       campaign.anchor({
         ...initialSceneState,
@@ -287,11 +307,19 @@ describe("tour configuration", () => {
     const manual = northstarTour.steps
       .filter((step) => step.advance === "manual")
       .map((step) => step.id);
-    expect(manual).toEqual(["proposals", "comparison"]);
+    expect(manual).toEqual([
+      "proposal-copy",
+      "proposal-view",
+      "proposal-edit",
+      "proposal-duplicate",
+      "proposal-delete",
+      "proposal-share",
+      "comparison",
+    ]);
   });
 
   it("points the vendor-comparison shortcut at a real step", () => {
-    expect(VENDOR_COMPARISON_STEP).toBe(12);
+    expect(VENDOR_COMPARISON_STEP).toBe(17);
     expect(VENDOR_COMPARISON_STEP).toBeLessThanOrEqual(northstarTour.steps.length);
     const step = northstarTour.steps[VENDOR_COMPARISON_STEP - 1]!;
     expect(step.id).toBe("comparison");

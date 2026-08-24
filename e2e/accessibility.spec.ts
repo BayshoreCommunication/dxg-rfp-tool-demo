@@ -1,6 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+const proposalActionSteps = [
+  { number: 2, label: "Copy", slug: "copy" },
+  { number: 3, label: "View", slug: "view" },
+  { number: 4, label: "Edit", slug: "edit" },
+  { number: 5, label: "Duplicate", slug: "duplicate" },
+  { number: 6, label: "Delete", slug: "delete" },
+  { number: 7, label: "Share", slug: "share" },
+] as const;
+
 /**
  * Entrance animations make colour-contrast unmeasurable: axe samples the page
  * once, and anything part-way through a fade reports as near-invisible text on
@@ -30,7 +39,9 @@ const scan = (page: Page, exclude: string[] = []) => {
  */
 const DECORATIVE = ['[data-testid="ai-showcase"]'];
 
-test("the landing page has no detectable accessibility violations", async ({ page }) => {
+test("the landing page has no detectable accessibility violations", async ({
+  page,
+}) => {
   await page.goto("/");
   // The deep-dive frames are lazy-loaded, so let the initial fetches quiesce
   // before sampling. (Frames below the fold stay unloaded by design — waiting
@@ -38,15 +49,22 @@ test("the landing page has no detectable accessibility violations", async ({ pag
   await page.waitForLoadState("networkidle");
   await page.waitForFunction(() => {
     const cards = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-testid="hero-journey-card"]'),
+      document.querySelectorAll<HTMLElement>(
+        '[data-testid="hero-journey-card"]',
+      ),
     );
-    return cards.length === 3 && cards.every((card) => getComputedStyle(card).opacity === "1");
+    return (
+      cards.length === 3 &&
+      cards.every((card) => getComputedStyle(card).opacity === "1")
+    );
   });
   const results = await scan(page, DECORATIVE);
   expect(results.violations).toEqual([]);
 });
 
-test("the welcome screen has no detectable accessibility violations", async ({ page }) => {
+test("the welcome screen has no detectable accessibility violations", async ({
+  page,
+}) => {
   await page.goto("/demo/northstar");
   await expect(page.getByTestId("welcome-card")).toBeVisible();
   await expect(page.getByTestId("welcome-card")).toHaveCSS("opacity", "1");
@@ -54,8 +72,10 @@ test("the welcome screen has no detectable accessibility violations", async ({ p
   expect(results.violations).toEqual([]);
 });
 
-test("the guided demo has no detectable accessibility violations mid-tour", async ({ page }) => {
-  await page.goto("/demo/northstar?step=10");
+test("the guided demo has no detectable accessibility violations mid-tour", async ({
+  page,
+}) => {
+  await page.goto("/demo/northstar?step=15");
   await expect(page.getByTestId("tour-callout")).toBeVisible();
   await expect(page.getByTestId("tour-callout")).toHaveCSS("opacity", "1");
   const results = await scan(page);
@@ -72,35 +92,51 @@ test("the dashboard and proposal actions overview have no detectable accessibili
   await expect(page.getByTestId("tour-callout")).toHaveCSS("opacity", "1");
   expect((await scan(page)).violations).toEqual([]);
 
-  await page.getByTestId("dashboard-new-proposal").click();
+  await page.getByTestId("dashboard-total-proposals").click();
   await expect(
     page.getByRole("heading", { name: "Proposals", exact: true }),
   ).toBeVisible();
-  await expect(page.getByTestId("tour-callout")).toContainText("2 of 13");
-  expect((await scan(page)).violations).toEqual([]);
 
-  const proposalActions = page.getByTestId("proposal-action-overview");
-  await expect(proposalActions).toHaveAttribute(
-    "data-demo-anchor",
-    "proposal-actions-northstar",
-  );
-  await expect(page.getByTestId("player-next")).toBeEnabled();
-  await page.getByTestId("player-next").click();
-  await expect(page.getByTestId("tour-callout")).toContainText("3 of 13");
+  for (const action of proposalActionSteps) {
+    await expect(page.getByTestId("tour-callout")).toContainText(
+      `${action.number} of 18`,
+    );
+    await expect(page.getByTestId("tour-callout")).toHaveCSS("opacity", "1");
+    const actionControl = page.getByTestId(
+      `proposal-action-${action.slug}-northstar`,
+    );
+    await expect(actionControl).toHaveAttribute(
+      "data-demo-anchor",
+      `proposal-action-${action.slug}-northstar`,
+    );
+    await expect(actionControl).toHaveAccessibleName(
+      new RegExp(`^${action.label}`),
+    );
+    await expect(actionControl).toBeDisabled();
+    expect((await scan(page)).violations).toEqual([]);
+    await expect(page.getByTestId("player-next")).toBeEnabled();
+    await page.getByTestId("player-next").click();
+  }
+
+  await expect(page.getByTestId("tour-callout")).toContainText("8 of 18");
   await expect(page.getByTestId("tour-callout")).toHaveCSS("opacity", "1");
   await expect(page.getByTestId("create-proposal")).toBeVisible();
   expect((await scan(page)).violations).toEqual([]);
 });
 
-test("the evidence drawer has no detectable accessibility violations", async ({ page }) => {
-  await page.goto("/demo/northstar?step=12");
+test("the evidence drawer has no detectable accessibility violations", async ({
+  page,
+}) => {
+  await page.goto("/demo/northstar?step=17");
   await page.getByTestId("inspect-gate").click();
   await expect(page.getByTestId("evidence-drawer")).toBeVisible();
   const results = await scan(page);
   expect(results.violations).toEqual([]);
 });
 
-test("the finish summary has no detectable accessibility violations", async ({ page }) => {
+test("the finish summary has no detectable accessibility violations", async ({
+  page,
+}) => {
   await page.goto("/demo/northstar?step=finish");
   await expect(page.getByTestId("finish-close")).toBeFocused();
   await expect(page.getByTestId("finish-card")).toHaveCSS("opacity", "1");
@@ -108,7 +144,9 @@ test("the finish summary has no detectable accessibility violations", async ({ p
   expect(results.violations).toEqual([]);
 });
 
-test("the whole tour is reachable with the keyboard alone", async ({ page }) => {
+test("the whole tour is reachable with the keyboard alone", async ({
+  page,
+}) => {
   await page.goto("/demo/northstar?step=1");
 
   const pressUntilFocused = async (testId: string) => {
@@ -117,7 +155,8 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
         .getByTestId(testId)
         .evaluate(
           (element) =>
-            element === document.activeElement || element.contains(document.activeElement),
+            element === document.activeElement ||
+            element.contains(document.activeElement),
         )
         .catch(() => false);
       if (focused) return true;
@@ -126,35 +165,32 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
     return false;
   };
 
-  expect(await pressUntilFocused("dashboard-new-proposal")).toBe(true);
+  expect(await pressUntilFocused("dashboard-total-proposals")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("2 of 13");
 
-  const proposalActions = page.getByRole("group", {
-    name: "Actions for Northstar Leadership Summit 2026",
-  });
-  await expect(proposalActions).toBeVisible();
-  for (const action of ["Copy", "View", "Edit", "Duplicate", "Delete", "Share"]) {
+  for (const action of proposalActionSteps) {
+    await expect(page.getByTestId("tour-callout")).toContainText(
+      `${action.number} of 18`,
+    );
     await expect(
-      proposalActions.getByRole("button", { name: new RegExp(`^${action}`) }),
+      page.getByTestId(`proposal-action-${action.slug}-northstar`),
     ).toBeDisabled();
+    expect(await pressUntilFocused("player-next")).toBe(true);
+    await page.keyboard.press("Enter");
   }
-
-  expect(await pressUntilFocused("player-next")).toBe(true);
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("3 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("8 of 18");
 
   expect(await pressUntilFocused("create-proposal")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("4 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("9 of 18");
 
   expect(await pressUntilFocused("assistant-send-brief")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("5 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("10 of 18");
 
   expect(await pressUntilFocused("continue-from-chat")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("6 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("11 of 18");
 
   await expect(page.getByTestId("clarification-attendance")).toHaveValue("450");
   await expect(page.getByTestId("clarification-attendance")).not.toBeEditable();
@@ -184,14 +220,14 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   await page.keyboard.press("Space");
   expect(await pressUntilFocused("clarification-apply")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("7 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("12 of 18");
 
   expect(await pressUntilFocused("check-readiness")).toBe(true);
   await page.keyboard.press("Enter");
   expect(await pressUntilFocused("review-final-proposal")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("draft-progress-card")).toBeVisible();
-  await expect(page.getByTestId("tour-callout")).toContainText("8 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("13 of 18");
 
   expect(await pressUntilFocused("review-generated-draft")).toBe(true);
   await page.keyboard.press("Enter");
@@ -207,11 +243,11 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   expect(await pressUntilFocused("confirm-publish")).toBe(true);
   await page.keyboard.press("Enter");
 
-  await expect(page.getByTestId("tour-callout")).toContainText("9 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("14 of 18");
   expect(await pressUntilFocused("share-northstar-proposal")).toBe(true);
   await page.keyboard.press("Enter");
 
-  await expect(page.getByTestId("tour-callout")).toContainText("10 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("15 of 18");
   await expect(page.getByTestId("email-recipients")).toHaveValue(
     "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
   );
@@ -238,18 +274,18 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   expect(await pressUntilFocused("campaign-view-responses")).toBe(true);
   await page.keyboard.press("Enter");
 
-  await expect(page.getByTestId("tour-callout")).toContainText("11 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("16 of 18");
 
   expect(await pressUntilFocused("compare-responses")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("12 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("17 of 18");
 
   expect(await pressUntilFocused("inspect-gate")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("evidence-drawer")).toBeVisible();
   expect(await pressUntilFocused("evidence-close-continue")).toBe(true);
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("tour-callout")).toContainText("13 of 13");
+  await expect(page.getByTestId("tour-callout")).toContainText("18 of 18");
 
   expect(await pressUntilFocused("finish-tour")).toBe(true);
   await page.keyboard.press("Enter");

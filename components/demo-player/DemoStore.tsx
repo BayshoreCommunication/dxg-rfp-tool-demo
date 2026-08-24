@@ -177,12 +177,12 @@ export function DemoProvider({
     (stepNumber: number) => {
       const clamped = Math.min(Math.max(stepNumber, 1), totalSteps);
       const destinationState = sceneStateForStep(clamped);
-      if (clamped >= 6 && scene.sourcesAdded) {
+      if (clamped >= 11 && scene.sourcesAdded) {
         destinationState.sourcesAdded = true;
         destinationState.ingestPhase = "ready";
         destinationState.requirementsExtracted = true;
       }
-      if (clamped >= 7 && scene.clarificationChoiceId) {
+      if (clamped >= 12 && scene.clarificationChoiceId) {
         destinationState.clarificationQuestionStep = 5;
         destinationState.eventFormat = scene.eventFormat;
         destinationState.totalAttendance = scene.totalAttendance;
@@ -272,7 +272,7 @@ export function DemoProvider({
   }, [step.id, step.number, totalSteps, tour.id, track]);
 
   const resumeTour = useCallback(() => {
-    if (step.number === 6) {
+    if (step.number === 11) {
       dispatchScene({
         type: "set-clarification-detail",
         field: "totalAttendance",

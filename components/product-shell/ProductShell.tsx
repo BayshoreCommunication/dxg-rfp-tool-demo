@@ -30,8 +30,8 @@ const navItems = [
 const navStepById: Partial<Record<(typeof navItems)[number]["id"], number>> = {
   dashboard: 1,
   proposals: 2,
-  email: 10,
-  "vendor-responses": 11,
+  email: 15,
+  "vendor-responses": 16,
 };
 
 export type ProductHeaderMode = "page" | "workspace" | "hidden";
@@ -223,7 +223,7 @@ export default function ProductShell({
           <button
             type="button"
             disabled={!navigationEnabled}
-            onClick={() => goToStep(4)}
+            onClick={() => goToStep(9)}
             title={navigationEnabled ? "Open AI assistant" : "Navigation unlocks in Explore mode"}
             className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
           >
@@ -264,7 +264,7 @@ export default function ProductShell({
             <button
               type="button"
               disabled={!navigationEnabled}
-              onClick={() => goToStep(4)}
+              onClick={() => goToStep(9)}
               title={navigationEnabled ? "Open AI assistant" : "Navigation unlocks in Explore mode"}
               className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
             >

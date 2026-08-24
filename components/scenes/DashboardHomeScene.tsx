@@ -88,9 +88,9 @@ export default function DashboardHomeScene() {
       headerMode="page"
       headerAside={
         <NewProposalButton
-          anchor="dashboard-open-proposals"
-          testId="dashboard-new-proposal"
-          onClick={openProposals}
+          onClick={() => {
+            if (phase === "explore") goToStep(9);
+          }}
         />
       }
     >
@@ -101,16 +101,8 @@ export default function DashboardHomeScene() {
         {dashboardMetrics.map((metric) => {
           const presentation = metricPresentation[metric.id] ?? defaultMetricPresentation;
           const Icon = presentation.icon;
-
-          return (
-            <article
-              key={metric.id}
-              data-allow-visual-clipping="true"
-              className={cn(
-                "relative min-h-36 overflow-hidden rounded-2xl p-5 text-white shadow-[0_16px_30px_-24px_rgba(15,23,42,0.75)]",
-                presentation.className,
-              )}
-            >
+          const metricContent = (
+            <>
               <Icon
                 size={96}
                 strokeWidth={1.2}
@@ -129,6 +121,39 @@ export default function DashboardHomeScene() {
               <p className="relative mt-2 text-xs font-semibold text-white/90">
                 {metric.detail}
               </p>
+            </>
+          );
+
+          if (metric.id === "proposals") {
+            return (
+              <button
+                key={metric.id}
+                type="button"
+                onClick={openProposals}
+                data-demo-anchor="dashboard-total-proposals"
+                data-testid="dashboard-total-proposals"
+                data-allow-visual-clipping="true"
+                aria-label="Open all proposals"
+                className={cn(
+                  "relative min-h-36 overflow-hidden rounded-2xl p-5 text-left text-white shadow-[0_16px_30px_-24px_rgba(15,23,42,0.75)] transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-22px_rgba(15,23,42,0.85)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300/70",
+                  presentation.className,
+                )}
+              >
+                {metricContent}
+              </button>
+            );
+          }
+
+          return (
+            <article
+              key={metric.id}
+              data-allow-visual-clipping="true"
+              className={cn(
+                "relative min-h-36 overflow-hidden rounded-2xl p-5 text-white shadow-[0_16px_30px_-24px_rgba(15,23,42,0.75)]",
+                presentation.className,
+              )}
+            >
+              {metricContent}
             </article>
           );
         })}

@@ -1,10 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+const proposalActionSteps = [
+  { number: 2, slug: "copy" },
+  { number: 3, slug: "view" },
+  { number: 4, slug: "edit" },
+  { number: 5, slug: "duplicate" },
+  { number: 6, slug: "delete" },
+  { number: 7, slug: "share" },
+] as const;
+
 type DemoMessage = {
   source: string;
   version: number;
   timestamp: number;
-  event: { name: string; tourId: string; totalSteps: number } & Record<string, unknown>;
+  event: { name: string; tourId: string; totalSteps: number } & Record<
+    string,
+    unknown
+  >;
 };
 
 declare global {
@@ -13,7 +25,9 @@ declare global {
   }
 }
 
-test("the embedded demo reports its lifecycle to the host page", async ({ page }) => {
+test("the embedded demo reports its lifecycle to the host page", async ({
+  page,
+}) => {
   // Host the embed in a same-origin page so the parent can listen for messages.
   await page.goto("/");
   await page.evaluate(() => {
@@ -37,49 +51,52 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   await expect(demo.getByTestId("welcome-card")).toBeVisible();
 
   await demo.getByTestId("start-tour").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("1 of 13");
-  await demo.getByTestId("dashboard-new-proposal").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("2 of 13");
+  await expect(demo.getByTestId("tour-callout")).toContainText("1 of 18");
+  await demo.getByTestId("dashboard-total-proposals").click();
   const proposalActions = demo.getByRole("group", {
     name: "Actions for Northstar Leadership Summit 2026",
   });
   await expect(proposalActions).toBeVisible();
-  await expect(proposalActions).toHaveAttribute(
-    "data-demo-anchor",
-    "proposal-actions-northstar",
-  );
-  for (const action of ["Copy", "View", "Edit", "Duplicate", "Delete", "Share"]) {
-    await expect(
-      proposalActions.getByRole("button", { name: new RegExp(`^${action}`) }),
-    ).toBeVisible();
+  for (const action of proposalActionSteps) {
+    await expect(demo.getByTestId("tour-callout")).toContainText(
+      `${action.number} of 18`,
+    );
+    const actionControl = demo.getByTestId(
+      `proposal-action-${action.slug}-northstar`,
+    );
+    await expect(actionControl).toHaveAttribute(
+      "data-demo-anchor",
+      `proposal-action-${action.slug}-northstar`,
+    );
+    await expect(demo.getByTestId("player-next")).toBeEnabled();
+    await demo.getByTestId("player-next").click();
   }
-  await expect(demo.getByTestId("player-next")).toBeEnabled();
-  await demo.getByTestId("player-next").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("3 of 13");
+  await expect(demo.getByTestId("tour-callout")).toContainText("8 of 18");
   await expect(demo.getByTestId("create-proposal")).toBeVisible();
   await demo.getByTestId("create-proposal").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("4 of 13");
+  await expect(demo.getByTestId("tour-callout")).toContainText("9 of 18");
   await expect(
     demo.getByRole("textbox", { name: "Describe your event or ask for help" }),
   ).toHaveValue(/Northstar Leadership Summit/);
   await demo.getByTestId("assistant-send-brief").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("5 of 13");
+  await expect(demo.getByTestId("tour-callout")).toContainText("10 of 18");
 
   await expect
     .poll(async () =>
       page.evaluate(() =>
         (window.__demoMessages ?? []).map(
-          (message) => `${message.event.name}:${String(message.event.stepNumber ?? "")}`,
+          (message) =>
+            `${message.event.name}:${String(message.event.stepNumber ?? "")}`,
         ),
       ),
     )
     .toEqual(
       expect.arrayContaining([
         "demo_started:",
-        "demo_step_viewed:5",
+        "demo_step_viewed:10",
         "demo_step_interaction:1",
-        "demo_step_interaction:3",
-        "demo_step_interaction:4",
+        "demo_step_interaction:8",
+        "demo_step_interaction:9",
       ]),
     );
 
@@ -87,18 +104,25 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   for (const message of messages) {
     expect(message.version).toBe(1);
     expect(message.event.tourId).toBe("northstar");
-    expect(message.event.totalSteps).toBe(13);
+    expect(message.event.totalSteps).toBe(18);
     expect(typeof message.timestamp).toBe("number");
   }
 
-  const stepViewed = messages.filter((m) => m.event.name === "demo_step_viewed");
+  const stepViewed = messages.filter(
+    (m) => m.event.name === "demo_step_viewed",
+  );
   expect(stepViewed.map((message) => message.event)).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ stepNumber: 1, stepId: "dashboard" }),
-      expect.objectContaining({ stepNumber: 2, stepId: "proposals" }),
-      expect.objectContaining({ stepNumber: 3, stepId: "new-proposal" }),
-      expect.objectContaining({ stepNumber: 4, stepId: "sources" }),
-      expect.objectContaining({ stepNumber: 5, stepId: "requirements" }),
+      expect.objectContaining({ stepNumber: 2, stepId: "proposal-copy" }),
+      expect.objectContaining({ stepNumber: 3, stepId: "proposal-view" }),
+      expect.objectContaining({ stepNumber: 4, stepId: "proposal-edit" }),
+      expect.objectContaining({ stepNumber: 5, stepId: "proposal-duplicate" }),
+      expect.objectContaining({ stepNumber: 6, stepId: "proposal-delete" }),
+      expect.objectContaining({ stepNumber: 7, stepId: "proposal-share" }),
+      expect.objectContaining({ stepNumber: 8, stepId: "new-proposal" }),
+      expect.objectContaining({ stepNumber: 9, stepId: "sources" }),
+      expect.objectContaining({ stepNumber: 10, stepId: "requirements" }),
     ]),
   );
 
@@ -117,7 +141,9 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   await demo.getByTestId("player-restart").click();
   await expect
     .poll(async () =>
-      page.evaluate(() => (window.__demoMessages ?? []).map((m) => m.event.name)),
+      page.evaluate(() =>
+        (window.__demoMessages ?? []).map((m) => m.event.name),
+      ),
     )
     .toContain("demo_restarted");
 });
@@ -128,11 +154,15 @@ test("the embed route drops the outer browser chrome", async ({ page }) => {
   await expect(page.getByTestId("demo-stage")).toBeVisible();
   await expect(page.getByText("app.rfpilot.com")).toHaveCount(0);
   // No "close the demo" escape hatch, since the host page owns that.
-  await expect(page.getByRole("link", { name: /Close the demo/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Close the demo/i })).toHaveCount(
+    0,
+  );
   await expect(page.getByTestId("player-restart")).toBeVisible();
 });
 
-test("the embedded finish summary closes without leaving the host route", async ({ page }) => {
+test("the embedded finish summary closes without leaving the host route", async ({
+  page,
+}) => {
   await page.goto("/embed/northstar?step=finish");
 
   await page.getByTestId("finish-close").click();

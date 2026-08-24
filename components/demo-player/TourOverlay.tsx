@@ -13,6 +13,7 @@ const CALLOUT_WIDTH = 348;
 const GAP = 14;
 const MARGIN = 14;
 const SHEET_BOTTOM_INSET = 8;
+const MIN_SHEET_HEIGHT = 96;
 const MOBILE_BREAKPOINT = 768;
 const COMPACT_STAGE_HEIGHT = 480;
 
@@ -267,7 +268,27 @@ export default function TourOverlay({
     relativeAnchor.top + relativeAnchor.height > 0 &&
     relativeAnchor.top < stageBox.height;
   const docked = !anchorIntersectsStage;
-  const sheet = isNarrow && !docked;
+  const defaultSheetMaxHeight = Math.max(
+    MIN_SHEET_HEIGHT,
+    Math.floor(stageBox.height * 0.42),
+  );
+  const collisionSafeSheetHeight = relativeAnchor
+    ? Math.floor(
+        stageBox.height -
+          SHEET_BOTTOM_INSET -
+          GAP -
+          (relativeAnchor.top + relativeAnchor.height),
+      )
+    : defaultSheetMaxHeight;
+  // A short landscape viewport is compact, but it can still have enough room
+  // beside a tall target. Use that side space for large cards; compact controls
+  // keep the sheet layout even if product scrolling moves them vertically.
+  const sheet =
+    !docked &&
+    (stageBox.width < MOBILE_BREAKPOINT ||
+      (isNarrow &&
+        relativeAnchor !== null &&
+        relativeAnchor.height <= MIN_SHEET_HEIGHT));
 
   const position =
     relativeAnchor && !docked && !sheet
@@ -281,17 +302,8 @@ export default function TourOverlay({
   const body = resolveStepText(step.body, scene, isCurrentStepComplete);
   const actionHint = resolveStepText(step.actionHint, scene, isCurrentStepComplete);
 
-  const defaultSheetMaxHeight = Math.max(96, Math.floor(stageBox.height * 0.42));
-  const collisionSafeSheetHeight = relativeAnchor
-    ? Math.floor(
-        stageBox.height -
-          SHEET_BOTTOM_INSET -
-          GAP -
-          (relativeAnchor.top + relativeAnchor.height),
-      )
-    : defaultSheetMaxHeight;
   const sheetMaxHeight = Math.max(
-    96,
+    MIN_SHEET_HEIGHT,
     Math.min(defaultSheetMaxHeight, collisionSafeSheetHeight),
   );
 

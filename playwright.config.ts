@@ -6,7 +6,7 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
-  // The end-to-end tour walks thirteen steps, each with a short auto-advance beat
+  // The end-to-end tour walks eighteen steps, each with a short auto-advance beat
   // and a scene transition, so it legitimately runs for tens of seconds when
   // several workers share one server. The default 30s budget is too tight.
   timeout: 90_000,
