@@ -69,6 +69,8 @@ const viewports: ViewportCase[] = [
 ];
 
 const sceneIds = [
+  "dashboard-home",
+  "dashboard",
   "dashboard",
   "sources",
   "requirements",
@@ -93,17 +95,19 @@ const comparisonTabs = [
 ] as const;
 
 const stepAnchors: Record<number, string> = {
-  1: "dashboard-create-proposal",
-  2: "assistant-send-brief",
-  3: "assistant-continue-from-chat",
-  4: "clarification-next-question",
-  5: "proposal-check-readiness",
-  6: "review-generated-draft",
-  7: "proposal-share-northstar",
-  8: "campaign-generate-draft",
-  9: "responses-compare",
-  10: "comparison-inspect-backup-stream",
-  11: "recommendation-finish",
+  1: "dashboard-open-proposals",
+  2: "proposal-actions-northstar",
+  3: "dashboard-create-proposal",
+  4: "assistant-send-brief",
+  5: "assistant-continue-from-chat",
+  6: "clarification-next-question",
+  7: "proposal-check-readiness",
+  8: "review-generated-draft",
+  9: "proposal-share-northstar",
+  10: "campaign-generate-draft",
+  11: "responses-compare",
+  12: "comparison-inspect-backup-stream",
+  13: "recommendation-finish",
 };
 
 const expectNoPageOverflow = async (page: Page) => {
@@ -458,7 +462,7 @@ for (const viewport of viewports) {
         await expectNoPageOverflow(page);
         await expectDemoFitsViewport(page);
 
-        for (let stepNumber = 1; stepNumber <= 11; stepNumber += 1) {
+        for (let stepNumber = 1; stepNumber <= 13; stepNumber += 1) {
           await page.goto(`${route}?step=${stepNumber}`);
           await waitForFonts(page);
           await expectGuidedStateFits(
@@ -477,7 +481,7 @@ for (const viewport of viewports) {
             await expect(page.getByTestId("browser-frame")).toBeVisible();
           }
 
-          if (stepNumber === 3) {
+          if (stepNumber === 5) {
             await activate(page.getByTestId("use-sample-files"));
             await expect(page.getByTestId("source-brief")).toBeVisible();
             await expect(page.getByTestId("source-addendum")).toBeVisible();
@@ -491,7 +495,7 @@ for (const viewport of viewports) {
             );
           }
 
-          if (stepNumber === 4) {
+          if (stepNumber === 6) {
             await expect(page.getByTestId("clarification-attendance")).toHaveValue(
               "450",
             );
@@ -537,7 +541,7 @@ for (const viewport of viewports) {
             );
           }
 
-          if (stepNumber === 5) {
+          if (stepNumber === 7) {
             await activate(page.getByTestId("check-readiness"));
             await expectGuidedStateFits(
               page,
@@ -552,7 +556,7 @@ for (const viewport of viewports) {
             await expect(page.getByTestId("draft-progress-card")).toBeVisible();
           }
 
-          if (stepNumber === 6) {
+          if (stepNumber === 8) {
             await activate(page.getByTestId("review-generated-draft"));
             await expectGuidedStateFits(
               page,
@@ -592,13 +596,13 @@ for (const viewport of viewports) {
             await expectGuidedStateFits(
               page,
               route,
-              7,
+              9,
               "proposal-share-northstar",
               "published and ready to share",
             );
           }
 
-          if (stepNumber === 8) {
+          if (stepNumber === 10) {
             const recipients = page.getByTestId("email-recipients");
             await expect(recipients).toHaveValue(
               "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
@@ -649,7 +653,7 @@ for (const viewport of viewports) {
             );
           }
 
-          if (stepNumber === 10) {
+          if (stepNumber === 12) {
             await activate(
               page
                 .locator('[data-demo-anchor="comparison-inspect-backup-stream"]:visible')
@@ -709,7 +713,7 @@ for (const viewport of viewports) {
     });
 
     test("drawers, modal, finish, and explore controls remain usable", async ({ page }) => {
-      await page.goto("/demo/northstar?step=3");
+      await page.goto("/demo/northstar?step=5");
       await activate(page.getByTestId("explore-mode"));
       await activate(page.getByTestId("use-sample-files"));
       await expect(page.getByTestId("extract-requirements")).toBeEnabled();
@@ -721,7 +725,7 @@ for (const viewport of viewports) {
       await activate(citationDrawer.getByRole("button", { name: /^Close /i }).first());
       await expect(citationDrawer).toBeHidden();
 
-      await page.goto("/demo/northstar?step=6");
+      await page.goto("/demo/northstar?step=8");
       await activate(page.getByTestId("review-generated-draft"));
       for (let section = 1; section < 8; section += 1) {
         await activate(page.getByTestId("review-next-section"));
@@ -734,7 +738,7 @@ for (const viewport of viewports) {
       await activate(publishModal.getByRole("button", { name: "Cancel" }));
       await expect(publishModal).toBeHidden();
 
-      await page.goto("/demo/northstar?step=10");
+      await page.goto("/demo/northstar?step=12");
       await activate(
         page
           .locator('[data-demo-anchor="comparison-inspect-backup-stream"]:visible')
@@ -768,6 +772,12 @@ for (const viewport of viewports) {
       await expect(page.getByTestId("resume-tour-banner")).toBeVisible();
       await expect(page.getByTestId("tour-callout")).toHaveCount(0);
       await expect(page.getByTestId("player-next")).toBeEnabled();
+      await activate(page.getByTestId("player-next"));
+      await expect(page.getByTestId("scene-dashboard")).toBeVisible();
+      await expect(page.getByTestId("proposal-action-overview")).toBeVisible();
+      await activate(page.getByTestId("player-next"));
+      await expect(page.getByTestId("scene-dashboard")).toBeVisible();
+      await expect(page.getByTestId("create-proposal")).toBeVisible();
       await activate(page.getByTestId("player-next"));
       await expect(page.getByTestId("scene-sources")).toBeVisible();
       await expect(page.getByTestId("assistant-send-brief")).toBeVisible();
@@ -804,7 +814,7 @@ test("responsive modes switch at their intended boundaries", async ({ page }) =>
       includeHidden: true,
     });
     await expect(landingNav).toHaveCount(0);
-    await page.goto("/demo/northstar?step=10");
+    await page.goto("/demo/northstar?step=12");
     await waitForFonts(page);
     const productNav = page.getByRole("navigation", {
       name: "RFPilot sections",

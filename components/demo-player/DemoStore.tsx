@@ -67,7 +67,7 @@ export function useDemo(): DemoContextValue {
 
 /** Milliseconds the player waits before auto-advancing a completed step. */
 const AUTO_ADVANCE_MS = 520;
-/** Deterministic source-ingest beats for step 2. */
+/** Deterministic source-ingest beats for the proposal information flow. */
 const INGEST_SCAN_MS = 320;
 const INGEST_READ_MS = 380;
 /** Short deterministic beat used by the simulated Generate Draft action. */
@@ -177,12 +177,12 @@ export function DemoProvider({
     (stepNumber: number) => {
       const clamped = Math.min(Math.max(stepNumber, 1), totalSteps);
       const destinationState = sceneStateForStep(clamped);
-      if (clamped >= 4 && scene.sourcesAdded) {
+      if (clamped >= 6 && scene.sourcesAdded) {
         destinationState.sourcesAdded = true;
         destinationState.ingestPhase = "ready";
         destinationState.requirementsExtracted = true;
       }
-      if (clamped >= 5 && scene.clarificationChoiceId) {
+      if (clamped >= 7 && scene.clarificationChoiceId) {
         destinationState.clarificationQuestionStep = 5;
         destinationState.eventFormat = scene.eventFormat;
         destinationState.totalAttendance = scene.totalAttendance;
@@ -215,7 +215,8 @@ export function DemoProvider({
     ],
   );
 
-  const isCurrentStepComplete = completedSteps.includes(step.number);
+  const isCurrentStepComplete =
+    step.requiredInteraction === null || completedSteps.includes(step.number);
 
   const next = useCallback(() => {
     if (step.number >= totalSteps) return;
@@ -271,7 +272,7 @@ export function DemoProvider({
   }, [step.id, step.number, totalSteps, tour.id, track]);
 
   const resumeTour = useCallback(() => {
-    if (step.number === 4) {
+    if (step.number === 6) {
       dispatchScene({
         type: "set-clarification-detail",
         field: "totalAttendance",
@@ -365,7 +366,7 @@ export function DemoProvider({
   );
 
   /* ---------------------------------------------------------------- */
-  /* Deterministic source ingest (step 2)                              */
+  /* Deterministic source ingest                                      */
   /* ---------------------------------------------------------------- */
 
   useEffect(() => {

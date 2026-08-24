@@ -28,9 +28,10 @@ const navItems = [
 ] as const;
 
 const navStepById: Partial<Record<(typeof navItems)[number]["id"], number>> = {
-  proposals: 1,
-  email: 8,
-  "vendor-responses": 9,
+  dashboard: 1,
+  proposals: 2,
+  email: 10,
+  "vendor-responses": 11,
 };
 
 export type ProductHeaderMode = "page" | "workspace" | "hidden";
@@ -222,7 +223,7 @@ export default function ProductShell({
           <button
             type="button"
             disabled={!navigationEnabled}
-            onClick={() => goToStep(3)}
+            onClick={() => goToStep(4)}
             title={navigationEnabled ? "Open AI assistant" : "Navigation unlocks in Explore mode"}
             className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
           >
@@ -263,7 +264,7 @@ export default function ProductShell({
             <button
               type="button"
               disabled={!navigationEnabled}
-              onClick={() => goToStep(3)}
+              onClick={() => goToStep(4)}
               title={navigationEnabled ? "Open AI assistant" : "Navigation unlocks in Explore mode"}
               className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand-deep disabled:cursor-not-allowed"
             >
@@ -294,7 +295,7 @@ export default function ProductShell({
           <div
             data-testid="product-scroll-content"
             className={cn(
-              "mx-auto w-full max-w-[1440px] p-3 sm:p-5 lg:p-6",
+              "mx-auto w-full max-w-[1760px] p-3 sm:p-5 lg:p-6",
               phase === "touring" && "max-md:pb-72",
             )}
           >
@@ -306,7 +307,7 @@ export default function ProductShell({
                 title={title}
                 subtitle={subtitle}
                 headerAside={headerAside}
-                onBack={navigationEnabled ? () => goToStep(1) : undefined}
+                onBack={navigationEnabled ? () => goToStep(2) : undefined}
               />
             ) : null}
             {children}

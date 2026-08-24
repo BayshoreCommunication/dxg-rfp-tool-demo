@@ -95,16 +95,16 @@ const threeDayEndDate = (startDate: string): string => {
 };
 
 export type SceneState = {
-  /** Step 1 */
+  /** Step 4 */
   proposalCreated: boolean;
-  /** Step 2 */
+  /** Steps 4–5 */
   sourcesAdded: boolean;
   ingestPhase: IngestPhase;
   analysisRequested: boolean;
-  /** Step 3 */
+  /** Step 5 */
   requirementsExtracted: boolean;
   openFactCitationId: string | null;
-  /** Step 4 */
+  /** Step 6 */
   clarificationQuestionStep: number;
   eventFormat: string | null;
   totalAttendance: string;
@@ -113,28 +113,28 @@ export type SceneState = {
   eventRoomCount: string;
   clarificationChoiceId: string | null;
   clarificationApplied: boolean;
-  /** Step 5 */
+  /** Step 7 */
   readinessReviewed: boolean;
   draftStatus: DraftStatus;
-  /** Step 6 */
+  /** Step 8 */
   draftReviewStep: number;
   draftReviewCompletedSteps: number[];
   draftReviewed: boolean;
   publishDialogOpen: boolean;
   published: boolean;
-  /** Steps 7–8 */
+  /** Steps 9–10 */
   shareOpened: boolean;
   campaignRecipients: string;
   campaignSubject: string;
   campaignMessage: string;
   campaignPersonalized: boolean;
   campaignStatus: CampaignStatus;
-  /** Step 9 */
+  /** Step 11 */
   comparisonRequested: boolean;
-  /** Step 10 */
+  /** Step 12 */
   intelligenceTab: IntelligenceTab;
   openEvidenceRequirementId: string | null;
-  /** Step 11 */
+  /** Step 13 */
   focusedVendorId: VendorId | null;
 };
 
@@ -205,25 +205,27 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
   switch (stepNumber) {
     case 1:
     case 2:
-      return { ...initialSceneState };
     case 3:
-      return { ...initialSceneState, ...conversationReady };
     case 4:
+      return { ...initialSceneState };
+    case 5:
+      return { ...initialSceneState, ...conversationReady };
+    case 6:
       return {
         ...initialSceneState,
         ...informationReady,
         ...clarificationSampleAnswers,
       };
-    case 5:
+    case 7:
       return { ...initialSceneState, ...questionReady };
-    case 6:
+    case 8:
       return {
         ...initialSceneState,
         ...questionReady,
         readinessReviewed: true,
         draftStatus: "complete",
       };
-    case 7:
+    case 9:
       return {
         ...initialSceneState,
         ...evidenceBackedQuestionReady,
@@ -234,7 +236,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         draftReviewed: true,
         published: true,
       };
-    case 8:
+    case 10:
       return {
         ...initialSceneState,
         ...evidenceBackedQuestionReady,
@@ -247,7 +249,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         shareOpened: true,
         campaignRecipients: campaignSampleRecipients,
       };
-    case 9:
+    case 11:
       return {
         ...initialSceneState,
         ...evidenceBackedQuestionReady,
@@ -264,8 +266,8 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         campaignPersonalized: true,
         campaignStatus: "sent",
       };
-    case 10:
-    case 11:
+    case 12:
+    case 13:
     default:
       return {
         ...initialSceneState,

@@ -15,10 +15,12 @@ const noHorizontalOverflow = async (page: import("@playwright/test").Page) => {
 
 test("the callout becomes a bottom sheet and never covers its target", async ({ page }) => {
   const targets = new Map([
-    [1, "dashboard-create-proposal"],
-    [4, "clarification-next-question"],
-    [8, "campaign-generate-draft"],
-    [10, "comparison-inspect-backup-stream"],
+    [1, "dashboard-open-proposals"],
+    [2, "proposal-actions-northstar"],
+    [3, "dashboard-create-proposal"],
+    [6, "clarification-next-question"],
+    [10, "campaign-generate-draft"],
+    [12, "comparison-inspect-backup-stream"],
   ]);
 
   for (const [step, anchorId] of targets) {
@@ -62,7 +64,7 @@ test("the callout becomes a bottom sheet and never covers its target", async ({ 
 });
 
 test("mobile chrome keeps the product and player compact", async ({ page }) => {
-  await page.goto("/demo/northstar?step=3");
+  await page.goto("/demo/northstar?step=5");
 
   await expect(page.getByRole("navigation", { name: "RFPilot sections" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Restart tour" })).toBeVisible();
@@ -74,7 +76,7 @@ test("mobile chrome keeps the product and player compact", async ({ page }) => {
 });
 
 test("the vendor matrix becomes a usable stacked layout", async ({ page }) => {
-  await page.goto("/demo/northstar?step=10");
+  await page.goto("/demo/northstar?step=12");
 
   // The wide matrix is not what a phone gets.
   await expect(page.locator("table")).toBeHidden();
@@ -102,7 +104,7 @@ test("the vendor matrix becomes a usable stacked layout", async ({ page }) => {
 });
 
 test("no scene scrolls sideways at phone width", async ({ page }) => {
-  for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+  for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
     await page.goto(`/demo/northstar?step=${step}`);
     await expect(page.getByTestId("tour-callout")).toBeVisible();
     await noHorizontalOverflow(page);

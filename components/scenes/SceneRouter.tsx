@@ -6,6 +6,7 @@ import { useDemo } from "@/components/demo-player/DemoStore";
 import type { SceneId } from "@/data/tours";
 import ClarificationScene from "./ClarificationScene";
 import ComparisonScene from "./ComparisonScene";
+import DashboardHomeScene from "./DashboardHomeScene";
 import DashboardScene from "./DashboardScene";
 import EmailCampaignScene from "./EmailCampaignScene";
 import PublishScene from "./PublishScene";
@@ -16,6 +17,7 @@ import ResponsesScene from "./ResponsesScene";
 import SourcesScene from "./SourcesScene";
 
 const scenes: Record<SceneId, () => React.ReactElement> = {
+  "dashboard-home": DashboardHomeScene,
   dashboard: DashboardScene,
   sources: SourcesScene,
   requirements: RequirementsScene,

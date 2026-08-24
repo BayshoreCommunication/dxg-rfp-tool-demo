@@ -106,7 +106,7 @@ export const northstarEvent = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Step 2 — source material                                            */
+/* Step 4 — source material                                            */
 /* ------------------------------------------------------------------ */
 
 export const northstarSources: DemoSource[] = [
@@ -137,7 +137,7 @@ export const prefilledPrompt =
   "Create an RFP for the Northstar Leadership Summit, a three-day hybrid leadership event in Chicago.";
 
 /* ------------------------------------------------------------------ */
-/* Step 3 — cited requirements                                         */
+/* Step 5 — cited requirements                                         */
 /* ------------------------------------------------------------------ */
 
 export const extractedFacts: ExtractedFact[] = [
@@ -260,11 +260,11 @@ export const extractedFacts: ExtractedFact[] = [
   },
 ];
 
-/** The citation the guided tour asks the viewer to open in step 3. */
+/** The citation the guided tour asks the viewer to open in step 5. */
 export const highlightedFactId = "union-labor";
 
 /* ------------------------------------------------------------------ */
-/* Step 4 — clarification                                              */
+/* Step 6 — clarification                                              */
 /* ------------------------------------------------------------------ */
 
 export const clarification = {
@@ -304,7 +304,7 @@ export const clarification = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Step 5 — readiness                                                  */
+/* Step 7 — readiness                                                  */
 /* ------------------------------------------------------------------ */
 
 export const readiness = {
@@ -339,7 +339,7 @@ export const readiness = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Step 6 — publish                                                    */
+/* Step 8 — publish                                                    */
 /* ------------------------------------------------------------------ */
 
 export const proposalOutline = [
@@ -353,7 +353,7 @@ export const proposalOutline = [
 ] as const;
 
 /* ------------------------------------------------------------------ */
-/* Step 9 — vendor responses                                           */
+/* Step 11 — vendor responses                                          */
 /* ------------------------------------------------------------------ */
 
 export const vendorResponses: VendorResponse[] = [
@@ -411,10 +411,10 @@ export const vendorById = (id: VendorId): VendorResponse => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Step 10 — comparison                                                */
+/* Step 12 — comparison                                                */
 /* ------------------------------------------------------------------ */
 
-/** The requirement the guided tour asks the viewer to inspect in step 10. */
+/** The requirement the guided tour asks the viewer to inspect in step 12. */
 export const gatedRequirementId = "backup-stream";
 
 export const comparisonRequirements: ComparisonRequirement[] = [
@@ -727,7 +727,7 @@ export const comparisonRequirements: ComparisonRequirement[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Step 11 — advisory recommendation                                   */
+/* Step 13 — advisory recommendation                                   */
 /* ------------------------------------------------------------------ */
 
 export const recommendation = {
@@ -765,14 +765,15 @@ export const recommendation = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Dashboard fixtures (step 1)                                         */
+/* Dashboard and proposal-list fixtures (steps 1–3)                    */
 /* ------------------------------------------------------------------ */
 
 export const dashboardMetrics = [
-  { id: "proposals", label: "Active proposals", value: "6", detail: "2 published · 4 in draft" },
-  { id: "responses", label: "Vendor responses", value: "11", detail: "Across 3 published RFPs" },
-  { id: "views", label: "Proposal views", value: "48", detail: "Last 30 days" },
-  { id: "questions", label: "Open questions", value: "3", detail: "Awaiting a planner answer" },
+  { id: "proposals", label: "Total Proposals", value: "6", detail: "2 live · 4 in draft" },
+  { id: "email-sent", label: "Total Email Sent", value: "9", detail: "Across 3 campaigns" },
+  { id: "email-clicked", label: "Total Email Clicked", value: "7", detail: "78% recipient engagement" },
+  { id: "views", label: "Total Proposal Views", value: "48", detail: "Across the last 30 days" },
+  { id: "responses", label: "Vendor Responses", value: "11", detail: "Across 3 published RFPs" },
 ];
 
 export const dashboardProposals = [

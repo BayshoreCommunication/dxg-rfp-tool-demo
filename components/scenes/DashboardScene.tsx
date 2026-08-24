@@ -9,7 +9,6 @@ import {
   Eye,
   FileText,
   Heart,
-  Plus,
   Search,
   Share2,
   SlidersHorizontal,
@@ -25,6 +24,7 @@ import ProductShell from "@/components/product-shell/ProductShell";
 import { greetingFor } from "@/data/demo-clock";
 import { dashboardProposals } from "@/data/northstar";
 import { cn } from "@/lib/cn";
+import NewProposalButton from "./NewProposalButton";
 
 type Proposal = (typeof dashboardProposals)[number];
 type ProposalFilter =
@@ -154,7 +154,7 @@ function ProposalCard({
   return (
     <article
       data-allow-visual-clipping="true"
-      className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-6"
+      className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5"
     >
       <span
         aria-hidden
@@ -165,7 +165,7 @@ function ProposalCard({
         className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-blue-600/5 blur-3xl"
       />
 
-      <div className="relative z-10 mb-5 flex items-start justify-between gap-3 sm:mb-6">
+      <div className="relative z-10 mb-3 flex items-start justify-between gap-3 sm:mb-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           {!live ? (
             <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-700">
@@ -212,9 +212,9 @@ function ProposalCard({
         </button>
       </div>
 
-      <div className="relative z-10 flex flex-col justify-between gap-5 md:flex-row md:items-end md:gap-6">
+      <div className="relative z-10 flex flex-col justify-between gap-3 md:flex-row md:items-end md:gap-5">
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl md:truncate">
+          <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900 sm:text-[22px] md:truncate">
             {proposal.title}
           </h2>
           <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-600">
@@ -223,7 +223,7 @@ function ProposalCard({
               {proposal.venue} · {proposal.dates}
             </span>
           </p>
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
             <p className="flex items-center gap-2 text-xs font-medium text-slate-600">
               <Users size={12} className="text-slate-400" aria-hidden />
               Owner: <strong className="font-semibold text-slate-800">{meta.owner}</strong>
@@ -249,11 +249,17 @@ function ProposalCard({
             </div>
           </div>
 
-          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
-            <ProposalAction icon={<Copy size={15} />} label="Copy URL" />
-            <ProposalAction icon={<Eye size={15} />} label="Preview" />
+          <div
+            role="group"
+            aria-label={`Actions for ${proposal.title}`}
+            data-demo-anchor={proposal.id === "northstar" ? "proposal-actions-northstar" : undefined}
+            data-testid={proposal.id === "northstar" ? "proposal-action-overview" : undefined}
+            className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end"
+          >
+            <ProposalAction icon={<Copy size={15} />} label="Copy" />
+            <ProposalAction icon={<Eye size={15} />} label="View" />
             <ProposalAction icon={<Edit3 size={15} />} label="Edit" />
-            <ProposalAction icon={<CopyPlus size={15} />} label="Save a copy" />
+            <ProposalAction icon={<CopyPlus size={15} />} label="Duplicate" />
             <ProposalAction icon={<Trash2 size={15} />} label="Delete" />
             <ProposalAction
               icon={<Share2 size={15} />}
@@ -283,6 +289,9 @@ export default function DashboardScene() {
 function DashboardSceneContent() {
   const { phase, step, scene, dispatchScene, completeInteraction, goToStep } = useDemo();
   const guidedShare = phase === "touring" && step.id === "share";
+  const guidedProposalOverview = phase === "touring" && step.id === "proposals";
+  const guidedNewProposal = phase === "touring" && step.id === "new-proposal";
+  const guidedListLocked = guidedShare || guidedProposalOverview || guidedNewProposal;
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ProposalFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(true);
@@ -290,9 +299,9 @@ function DashboardSceneContent() {
     () => new Set(["meridian"]),
   );
 
-  const visibleSearch = guidedShare ? "" : search;
-  const visibleFilter = guidedShare ? "all" : activeFilter;
-  const visibleFiltersOpen = guidedShare || filtersOpen;
+  const visibleSearch = guidedListLocked ? "" : search;
+  const visibleFilter = guidedListLocked ? "all" : activeFilter;
+  const visibleFiltersOpen = guidedListLocked || filtersOpen;
 
   const proposals = dashboardProposals.map((proposal) =>
     proposal.id === "northstar" && scene.published
@@ -330,7 +339,7 @@ function DashboardSceneContent() {
 
   const shareNorthstar = () => {
     dispatchScene({ type: "open-share-campaign" });
-    if (phase === "explore") goToStep(8);
+    if (phase === "explore") goToStep(10);
     else completeInteraction("share.open-campaign");
   };
 
@@ -341,19 +350,12 @@ function DashboardSceneContent() {
       subtitle={greetingFor("Jordan")}
       headerMode="page"
       headerAside={
-        <button
-          type="button"
-          data-demo-anchor="dashboard-create-proposal"
-          data-testid="create-proposal"
+        <NewProposalButton
           onClick={() => {
-            if (phase === "explore") goToStep(2);
+            if (phase === "explore") goToStep(4);
             else completeInteraction("dashboard.create-proposal");
           }}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-deep px-5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#005580]"
-        >
-          <Plus size={17} strokeWidth={2.5} aria-hidden />
-          New Proposal
-        </button>
+        />
       }
     >
       <section aria-label="Proposal search and filters" className="space-y-5 py-2">
@@ -368,10 +370,10 @@ function DashboardSceneContent() {
             <input
               type="search"
               value={visibleSearch}
-              disabled={guidedShare}
+              disabled={guidedListLocked}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search proposals by name, client, or ID..."
-              title={guidedShare ? "Search is paused during the Share tutorial step" : undefined}
+              title={guidedListLocked ? "Search is paused during this tutorial step" : undefined}
               className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-5 text-[13px] font-medium text-slate-700 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
             />
           </label>
@@ -379,9 +381,9 @@ function DashboardSceneContent() {
             type="button"
             aria-controls="proposal-status-filters"
             aria-expanded={visibleFiltersOpen}
-            disabled={guidedShare}
+            disabled={guidedListLocked}
             onClick={() => setFiltersOpen((open) => !open)}
-            title={guidedShare ? "Filters are fixed to All during the Share tutorial step" : undefined}
+            title={guidedListLocked ? "Filters are fixed to All during this tutorial step" : undefined}
             className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-[13px] font-bold text-slate-600 shadow-sm transition-colors enabled:hover:border-brand/30 enabled:hover:bg-slate-50 enabled:hover:text-brand-deep disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
           >
             <SlidersHorizontal size={16} aria-hidden />
@@ -406,7 +408,7 @@ function DashboardSceneContent() {
                 key={tab.key}
                 type="button"
                 aria-pressed={selected}
-                disabled={guidedShare}
+                disabled={guidedListLocked}
                 onClick={() => setActiveFilter(tab.key)}
                 className={cn(
                   "flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 text-[11px] font-extrabold tracking-widest transition-colors disabled:cursor-not-allowed",

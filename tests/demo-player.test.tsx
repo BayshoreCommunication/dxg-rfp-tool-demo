@@ -136,7 +136,7 @@ describe("welcome screen", () => {
 
     expect(screen.queryByTestId("tour-callout")).not.toBeInTheDocument();
     // The simulated product is still there and still clickable.
-    expect(screen.getByTestId("create-proposal")).toBeInTheDocument();
+    expect(screen.getByTestId("dashboard-new-proposal")).toBeInTheDocument();
     expect(screen.getByTestId("resume-tour-banner")).toBeInTheDocument();
     expect(names(emit)).toContain("demo_explore_mode_entered");
 
@@ -151,38 +151,82 @@ describe("welcome screen", () => {
     await user.click(screen.getByTestId("close-welcome"));
 
     expect(screen.queryByTestId("welcome-card")).not.toBeInTheDocument();
-    expect(screen.getByTestId("create-proposal")).toBeInTheDocument();
+    expect(screen.getByTestId("dashboard-new-proposal")).toBeInTheDocument();
     expect(screen.getByTestId("resume-tour-banner")).toBeInTheDocument();
     expect(names(emit)).toContain("demo_explore_mode_entered");
   });
 });
 
 describe("required-interaction gating", () => {
-  it("keeps Next disabled until the highlighted action is completed", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 1 });
+  it("separates Dashboard, proposal action review, and New Proposal", async () => {
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 1 });
 
     await expectStep(1);
+    expect(screen.getByTestId("browser-frame")).toHaveTextContent("/dashboard");
+    expect(screen.getByTestId("dashboard-new-proposal")).toHaveAccessibleName(
+      "New Proposal",
+    );
     expect(screen.getByTestId("player-next")).toBeDisabled();
 
     // Clicking Next while it is disabled must not move the tour on.
     await user.click(screen.getByTestId("player-next"));
     await expectStep(1);
 
-    await user.click(screen.getByTestId("create-proposal"));
+    await user.click(screen.getByTestId("dashboard-new-proposal"));
     await expectStep(2);
+    expect(screen.getByTestId("browser-frame")).toHaveTextContent("/proposals");
+    expect(screen.getByTestId("player-next")).toBeEnabled();
+
+    const actions = await screen.findByTestId("proposal-action-overview");
+    expect(actions).toHaveAccessibleName(
+      "Actions for Northstar Leadership Summit 2026",
+    );
+    for (const label of ["Copy", "View", "Edit", "Duplicate", "Delete", "Share"]) {
+      expect(actions).toHaveTextContent(label);
+    }
+
+    await user.click(screen.getByTestId("player-next"));
+    await expectStep(3);
+    expect(screen.getByTestId("browser-frame")).toHaveTextContent("/proposals");
+    expect(screen.getByTestId("create-proposal")).toHaveAccessibleName(
+      "New Proposal",
+    );
+    expect(screen.getByTestId("player-next")).toBeDisabled();
+
+    await user.click(screen.getByTestId("create-proposal"));
+    await expectStep(4);
+
+    const interactions = emit.mock.calls
+      .map((call) => call[0] as DemoEvent)
+      .filter((event) => event.name === "demo_step_interaction");
+    expect(interactions).toHaveLength(2);
+    expect(interactions).toMatchObject([
+      {
+        totalSteps: 13,
+        stepNumber: 1,
+        stepId: "dashboard",
+        interactionId: "dashboard.open-proposals",
+      },
+      {
+        totalSteps: 13,
+        stepNumber: 3,
+        stepId: "new-proposal",
+        interactionId: "dashboard.create-proposal",
+      },
+    ]);
   });
 
   it("advances automatically once an auto step is satisfied", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 4 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 6 });
 
-    await expectStep(4);
+    await expectStep(6);
     await answerKeyQuestions(user);
     // Answering the questions is not the required interaction until the set is applied.
-    await expectStep(4);
+    await expectStep(6);
 
     await user.click(screen.getByTestId("clarification-apply"));
     expect(screen.getByTestId("clarification-apply")).toHaveTextContent("Answers applied");
-    await expectStep(5);
+    await expectStep(7);
 
     const interactions = emit.mock.calls
       .map((call) => call[0] as DemoEvent)
@@ -195,9 +239,9 @@ describe("required-interaction gating", () => {
   });
 
   it("prefills and locks typed answers during the tour, then unlocks them in Explore", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 4 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 6 });
 
-    await expectStep(4);
+    await expectStep(6);
     const attendance = screen.getByTestId("clarification-attendance");
     expect(attendance).toHaveValue(450);
     expect(attendance).toHaveAttribute("readonly");
@@ -212,16 +256,16 @@ describe("required-interaction gating", () => {
 
     await user.clear(attendance);
     await user.click(screen.getByTestId("resume-tour-banner"));
-    await expectStep(4);
+    await expectStep(6);
     expect(attendance).toHaveValue(450);
     expect(attendance).toHaveAttribute("readonly");
     expect(callout()).toHaveTextContent("Click Save & next question");
   });
 
   it("keeps source extraction gated until both files are ready", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 3 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 5 });
 
-    await expectStep(3);
+    await expectStep(5);
     expect(screen.getByTestId("player-next")).toBeDisabled();
     expect(screen.queryByTestId("extract-requirements")).not.toBeInTheDocument();
 
@@ -236,38 +280,39 @@ describe("required-interaction gating", () => {
 
     await user.click(extract);
 
-    await expectStep(4);
+    await expectStep(6);
   });
 
   it("lets the visitor continue from chat without attaching files", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 3 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 5 });
 
-    await expectStep(3);
+    await expectStep(5);
     expect(callout()).toHaveTextContent("conversation-only or evidence-backed path");
     expect(screen.getByText(/Files and notes are optional/i)).toBeInTheDocument();
 
     await user.click(screen.getByTestId("continue-from-chat"));
-    await expectStep(4);
+    await expectStep(6);
     expect(await screen.findByText(/No files attached/i)).toBeInTheDocument();
   });
 
   it("requires the interaction again after stepping back", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 1 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 3 });
 
     await user.click(screen.getByTestId("create-proposal"));
-    await expectStep(2);
+    await expectStep(4);
 
     await user.click(screen.getByRole("button", { name: "Previous step" }));
-    await expectStep(1);
+    await expectStep(3);
+    expect(screen.getByTestId("create-proposal")).toBeInTheDocument();
     expect(screen.getByTestId("player-next")).toBeDisabled();
   });
 });
 
 describe("scene continuity", () => {
   it("starts the AI workspace from the prefilled event brief", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 2 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 4 });
 
-    await expectStep(2);
+    await expectStep(4);
     const composer = screen.getByRole("textbox", {
       name: "Describe your event or ask for help",
     });
@@ -276,13 +321,13 @@ describe("scene continuity", () => {
     await user.click(screen.getByTestId("assistant-send-brief"));
     expect(screen.getByRole("textbox", { name: "Describe your event or ask for help" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Proposal workspace prepared");
-    await expectStep(3);
+    await expectStep(5);
   });
 
   it("shows draft generation before opening a cited proposal artifact", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 5 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 7 });
 
-    await expectStep(5);
+    await expectStep(7);
     expect(screen.getByTestId("check-readiness")).toBeInTheDocument();
     expect(screen.queryByTestId("review-final-proposal")).not.toBeInTheDocument();
 
@@ -296,16 +341,16 @@ describe("scene continuity", () => {
       "Creating your proposal draft",
     );
 
-    await expectStep(6);
+    await expectStep(8);
     expect(await screen.findByTestId("generated-draft")).toBeInTheDocument();
     expect(screen.getByTestId("draft-section-overview")).toBeInTheDocument();
     expect(screen.getByTestId("draft-section-rooms")).toBeInTheDocument();
   });
 
   it("reviews the generated draft and only publishes after explicit confirmation", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 6 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 8 });
 
-    await expectStep(6);
+    await expectStep(8);
     expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
     expect(screen.queryByTestId("publish-proposal")).not.toBeInTheDocument();
 
@@ -324,17 +369,17 @@ describe("scene continuity", () => {
       "Published and live",
     );
     expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
-    // Confirming publication completes step 6 and moves to sharing, not responses.
-    await expectStep(7);
+    // Confirming publication completes step 8 and moves to sharing, not responses.
+    await expectStep(9);
     expect(screen.getByTestId("browser-frame")).toHaveTextContent("/proposals");
     expect(callout()).toHaveTextContent("Open the vendor invitation workflow");
     expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
   }, 10_000);
 
   it("requires Share on the live Northstar proposal before opening the campaign", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 7 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 9 });
 
-    await expectStep(7);
+    await expectStep(9);
     expect(screen.getByTestId("player-next")).toBeDisabled();
     expect(screen.getByTestId("share-northstar-proposal")).toHaveAccessibleName(
       "Share Northstar Leadership Summit 2026",
@@ -343,7 +388,7 @@ describe("scene continuity", () => {
 
     await user.click(screen.getByTestId("share-northstar-proposal"));
 
-    await expectStep(8);
+    await expectStep(10);
     expect(screen.getByTestId("browser-frame")).toHaveTextContent(
       "/email/send-email?proposalId=nls-2026-rfp-01",
     );
@@ -352,17 +397,17 @@ describe("scene continuity", () => {
       .map((call) => call[0] as DemoEvent)
       .find((event) => event.name === "demo_step_interaction");
     expect(interaction).toMatchObject({
-      totalSteps: 11,
-      stepNumber: 7,
+      totalSteps: 13,
+      stepNumber: 9,
       stepId: "share",
       interactionId: "share.open-campaign",
     });
   }, 10_000);
 
   it("keeps responses gated through the complete reviewed campaign workflow", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 8 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 10 });
 
-    await expectStep(8);
+    await expectStep(10);
     expect(screen.getByTestId("email-proposal-select")).toHaveValue("northstar");
     expect(screen.getByTestId("email-recipients")).toHaveValue(
       campaignSampleRecipients,
@@ -464,25 +509,25 @@ describe("scene continuity", () => {
     ).toHaveLength(0);
 
     await user.click(screen.getByTestId("campaign-view-responses"));
-    await expectStep(9);
+    await expectStep(11);
     const interaction = emit.mock.calls
       .map((call) => call[0] as DemoEvent)
       .find((event) => event.name === "demo_step_interaction");
     expect(interaction).toMatchObject({
-      totalSteps: 11,
-      stepNumber: 8,
+      totalSteps: 13,
+      stepNumber: 10,
       stepId: "campaign",
       interactionId: "campaign.view-responses",
     });
   }, 15_000);
 
   it("replays a clean campaign after stepping back from responses", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 9 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 11 });
 
-    await expectStep(9);
+    await expectStep(11);
     await user.click(screen.getByRole("button", { name: "Previous step" }));
 
-    await expectStep(8);
+    await expectStep(10);
     expect(screen.getByTestId("browser-frame")).toHaveTextContent(
       "/email/send-email?proposalId=nls-2026-rfp-01",
     );
@@ -503,7 +548,7 @@ describe("scene continuity", () => {
   }, 10_000);
 
   it("matches the real eight-section editor and keeps publish gated", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 6 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 8 });
 
     await user.click(screen.getByTestId("review-generated-draft"));
     for (const section of [
@@ -528,15 +573,15 @@ describe("scene continuity", () => {
   });
 
   it("hydrates a deep link with the state its scene assumes", async () => {
-    renderPlayer({ kind: "step", stepNumber: 10 });
+    renderPlayer({ kind: "step", stepNumber: 12 });
 
-    await expectStep(10);
+    await expectStep(12);
     expect(screen.getByTestId("inspect-gate")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Requirement matrix/i })).toBeInTheDocument();
   });
 
   it("closes comparison evidence and continues through one clear action", async () => {
-    const { user } = renderPlayer({ kind: "step", stepNumber: 10 });
+    const { user } = renderPlayer({ kind: "step", stepNumber: 12 });
 
     await user.click(screen.getByTestId("inspect-gate"));
     expect(screen.getByTestId("evidence-drawer")).toBeInTheDocument();
@@ -545,15 +590,15 @@ describe("scene continuity", () => {
     await user.click(screen.getByTestId("evidence-close-continue"));
 
     expect(screen.queryByTestId("evidence-drawer")).not.toBeInTheDocument();
-    await expectStep(11);
+    await expectStep(13);
   });
 });
 
 describe("restart and finish", () => {
   it("restarts to step 1 with a clean scene", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 8 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 10 });
 
-    await expectStep(8);
+    await expectStep(10);
     expect(await sendCampaign(user)).toHaveTextContent("Campaign sent");
     expect(screen.getByTestId("campaign-view-responses")).toBeInTheDocument();
 
@@ -562,7 +607,7 @@ describe("restart and finish", () => {
     await expectStep(1);
     // The scene itself rewinds too, not just the step counter.
     await waitFor(
-      () => expect(screen.getByTestId("create-proposal")).toBeInTheDocument(),
+      () => expect(screen.getByTestId("dashboard-new-proposal")).toBeInTheDocument(),
       { timeout: 4000 },
     );
     expect(screen.queryByTestId("campaign-sent-status")).not.toBeInTheDocument();
@@ -573,9 +618,9 @@ describe("restart and finish", () => {
   });
 
   it("finishes on the last step and can restart from the finish card", async () => {
-    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 11 });
+    const { user, emit } = renderPlayer({ kind: "step", stepNumber: 13 });
 
-    await expectStep(11);
+    await expectStep(13);
     await user.click(screen.getByTestId("finish-tour"));
 
     await waitFor(() => expect(screen.getByTestId("finish-card")).toBeInTheDocument(), {
@@ -631,7 +676,7 @@ describe("restart and finish", () => {
   it("joins the waitlist and records the CTA without exposing the email", async () => {
     emailjsSendMock.mockResolvedValueOnce({ status: 200, text: "OK" });
     const { user, emit } = renderPlayer({ kind: "finish" });
-    expect(screen.getByTestId("player-controls")).toHaveTextContent("11 of 11");
+    expect(screen.getByTestId("player-controls")).toHaveTextContent("13 of 13");
 
     await user.type(
       screen.getByTestId("tour-finish-waitlist-email"),

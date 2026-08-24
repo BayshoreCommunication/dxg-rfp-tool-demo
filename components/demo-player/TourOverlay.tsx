@@ -390,7 +390,12 @@ export default function TourOverlay({
           aria-live="polite"
           className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-border pt-3"
         >
-          {isCurrentStepComplete ? (
+          {step.requiredInteraction === null ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-navy">
+              <Compass size={14} strokeWidth={2.5} aria-hidden />
+              {actionHint}
+            </span>
+          ) : isCurrentStepComplete ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-brand-deep">
               <Check size={14} strokeWidth={3} aria-hidden />
               Done

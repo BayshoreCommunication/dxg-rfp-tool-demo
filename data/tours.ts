@@ -13,6 +13,7 @@ import {
 } from "@/lib/scene-state";
 
 export type SceneId =
+  | "dashboard-home"
   | "dashboard"
   | "sources"
   | "requirements"
@@ -79,7 +80,8 @@ export type TourStep = {
   body: StepText;
   /** Imperative label for the highlighted control. */
   actionHint: StepText;
-  requiredInteraction: string;
+  /** Null marks an informational step whose Next control is immediately available. */
+  requiredInteraction: string | null;
   /**
    * Anchor to spotlight. A function so a step can move its highlight as the
    * scene progresses (for example from "Use sample files" to "Analyze sources").
@@ -131,12 +133,42 @@ export const northstarTour: Tour = {
     {
       id: "dashboard",
       number: 1,
+      scene: "dashboard-home",
+      navId: "dashboard",
+      browserPath: "/dashboard",
+      eyebrow: "Step 1 · Dashboard",
+      title: "Start from the dashboard",
+      body: "The dashboard keeps proposal activity, invitations, views, and vendor responses visible in one place. Open the proposal workspace to begin.",
+      actionHint: "Click New Proposal",
+      requiredInteraction: "dashboard.open-proposals",
+      anchor: () => "dashboard-open-proposals",
+      placement: "auto",
+      advance: "auto",
+    },
+    {
+      id: "proposals",
+      number: 2,
       scene: "dashboard",
       navId: "proposals",
       browserPath: "/proposals",
-      eyebrow: "Step 1 · Proposals",
-      title: "Start from your proposal workspace",
-      body: "Search, filter, review, and share every proposal from one place. Start a new proposal when you are ready.",
+      eyebrow: "Step 2 · Proposals",
+      title: "Review existing proposals and their actions",
+      body: "Existing proposals keep Copy, View, Edit, Duplicate, Delete, and Share together, so the next action is always visible without opening the proposal first.",
+      actionHint: "Review the actions, then click Next",
+      requiredInteraction: null,
+      anchor: () => "proposal-actions-northstar",
+      placement: "auto",
+      advance: "manual",
+    },
+    {
+      id: "new-proposal",
+      number: 3,
+      scene: "dashboard",
+      navId: "proposals",
+      browserPath: "/proposals",
+      eyebrow: "Step 3 · Proposals",
+      title: "Start a new proposal",
+      body: "The existing work stays available for reference. Open a fresh proposal when you are ready to build the next RFP.",
       actionHint: "Click New Proposal",
       requiredInteraction: "dashboard.create-proposal",
       anchor: () => "dashboard-create-proposal",
@@ -145,11 +177,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "sources",
-      number: 2,
+      number: 4,
       scene: "sources",
       navId: "proposals",
       browserPath: "/proposals/add-new-proposal",
-      eyebrow: "Step 2 · Provide Information",
+      eyebrow: "Step 4 · Provide Information",
       title: "Describe the event in your own words",
       body: "Proposal creation starts like a conversation. Files are optional: this plain-language description is enough to open the workspace.",
       actionHint: "Send the event brief",
@@ -160,11 +192,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "requirements",
-      number: 3,
+      number: 5,
       scene: "requirements",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 3 · Provide Information",
+      eyebrow: "Step 5 · Provide Information",
       title: "Continue from chat or add optional evidence",
       body: (state) =>
         state.sourcesAdded
@@ -188,11 +220,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "clarification",
-      number: 4,
+      number: 6,
       scene: "clarification",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 4 · Answer Key Questions",
+      eyebrow: "Step 6 · Answer Key Questions",
       title: "Answer only what the draft still needs",
       body: (state) =>
         `Question ${state.clarificationQuestionStep} of 4 asks for ${clarificationQuestionLabel(state)}. RFPilot already carried forward “three-day hybrid” from your brief.${
@@ -232,11 +264,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "readiness",
-      number: 5,
+      number: 7,
       scene: "readiness",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 5 · See Guidance",
+      eyebrow: "Step 7 · See Guidance",
       title: "Check readiness before generating the draft",
       body: (state) =>
         state.draftStatus === "generating"
@@ -258,11 +290,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "publish",
-      number: 6,
+      number: 8,
       scene: "publish",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/assistant",
-      eyebrow: "Step 6 · Review the Draft / Publish",
+      eyebrow: "Step 8 · Review the Draft / Publish",
       title: "Review the real eight-section proposal builder",
       body: (state) =>
         state.published
@@ -298,11 +330,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "share",
-      number: 7,
+      number: 9,
       scene: "dashboard",
       navId: "proposals",
       browserPath: "/proposals",
-      eyebrow: "Step 7 · Share the Proposal",
+      eyebrow: "Step 9 · Share the Proposal",
       title: "Open the vendor invitation workflow",
       body: "Northstar is now Submitted and Live in the proposal workspace. Share starts a recipient-specific invitation; it does not expose an unreviewed public link.",
       actionHint: "Click Share on Northstar Leadership Summit 2026",
@@ -313,11 +345,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "campaign",
-      number: 8,
+      number: 10,
       scene: "campaign",
       navId: "email",
       browserPath: "/email/send-email?proposalId=nls-2026-rfp-01",
-      eyebrow: "Step 8 · Invite Vendors",
+      eyebrow: "Step 10 · Invite Vendors",
       title: "Review and send the proposal invitation",
       body: (state) => {
         if (state.campaignStatus === "sent") {
@@ -367,11 +399,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "responses",
-      number: 9,
+      number: 11,
       scene: "responses",
       navId: "vendor-responses",
       browserPath: "/vendor-responses/nls-2026-rfp-01",
-      eyebrow: "Step 9 · Responses",
+      eyebrow: "Step 11 · Responses",
       title: "See normalized vendor responses",
       body: "After the invitation campaign, every immutable vendor submission lands in one inbox with source readiness and review status visible before comparison.",
       actionHint: "Click Compare 3 responses",
@@ -382,11 +414,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "comparison",
-      number: 10,
+      number: 12,
       scene: "comparison",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/requirements",
-      eyebrow: "Step 10 · Evidence",
+      eyebrow: "Step 12 · Evidence",
       title: "Compare requirements, terms, and risk",
       body: (_state, complete) =>
         complete
@@ -400,11 +432,11 @@ export const northstarTour: Tour = {
     },
     {
       id: "recommendation",
-      number: 11,
+      number: 13,
       scene: "recommendation",
       navId: "proposals",
       browserPath: "/proposals/nls-2026-rfp-01/intelligence/comparisons/run-2/overview",
-      eyebrow: "Step 11 · Advisory recommendation",
+      eyebrow: "Step 13 · Advisory recommendation",
       title: "Reach an evidence-backed recommendation",
       body: "One vendor stands out on gates, coverage, risk, and value. It is labeled advisory because the decision is not RFPilot's to make.",
       actionHint: "Click Finish tour",
@@ -422,4 +454,4 @@ export const getTour = (id: string): Tour | undefined =>
   tours.find((tour) => tour.id === id);
 
 /** Step number the landing page's "Jump to vendor comparison" link opens. */
-export const VENDOR_COMPARISON_STEP = 10;
+export const VENDOR_COMPARISON_STEP = 12;

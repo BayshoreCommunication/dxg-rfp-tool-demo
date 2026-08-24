@@ -52,8 +52,8 @@ export default function ReadinessScene() {
   };
 
   useEffect(() => {
-    if (phase === "explore" && step.number === 5 && scene.draftStatus === "complete") {
-      goToStep(6);
+    if (phase === "explore" && step.number === 7 && scene.draftStatus === "complete") {
+      goToStep(8);
     }
   }, [goToStep, phase, scene.draftStatus, step.number]);
 

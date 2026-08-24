@@ -10,7 +10,7 @@ const completeDraftReview = async (page: Page) => {
 
 test.describe("deep links", () => {
   test("positions a deep-linked target in view before showing its callout", async ({ page }) => {
-    await page.goto("/demo/northstar?step=3");
+    await page.goto("/demo/northstar?step=5");
 
     const callout = page.getByTestId("tour-callout");
     const target = page.getByTestId("use-sample-files");
@@ -24,10 +24,10 @@ test.describe("deep links", () => {
   });
 
   test("opens the demo at the requested step with a coherent scene", async ({ page }) => {
-    await page.goto("/demo/northstar?step=10");
+    await page.goto("/demo/northstar?step=12");
 
     await expect(page.getByTestId("welcome-card")).toBeHidden();
-    await expect(page.getByTestId("tour-callout")).toContainText("10 of 11");
+    await expect(page.getByTestId("tour-callout")).toContainText("12 of 13");
     await expect(page.getByRole("heading", { name: "Requirement matrix" })).toBeVisible();
     await expect(page.getByTestId("inspect-gate")).toBeVisible();
   });
@@ -41,21 +41,49 @@ test.describe("deep links", () => {
 
   test("keeps unrelated query parameters when the step changes", async ({ page }) => {
     await page.goto("/demo/northstar?utm_source=deck&step=1");
+    await expect(page.getByTestId("browser-frame")).toContainText("/dashboard");
+    await page.getByTestId("dashboard-new-proposal").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 13");
     await expect(page.getByTestId("browser-frame")).toContainText("/proposals");
+    await expect(page).toHaveURL(/utm_source=deck/);
+    await expect(page).toHaveURL(/step=2/);
+
+    const proposalActions = page.getByRole("group", {
+      name: "Actions for Northstar Leadership Summit 2026",
+    });
+    await expect(proposalActions).toBeVisible();
+    await expect(proposalActions).toHaveAttribute(
+      "data-demo-anchor",
+      "proposal-actions-northstar",
+    );
+    for (const action of ["Copy", "View", "Edit", "Duplicate", "Delete", "Share"]) {
+      await expect(
+        proposalActions.getByRole("button", { name: new RegExp(`^${action}`) }),
+      ).toBeVisible();
+    }
+
+    await expect(page.getByTestId("player-next")).toBeEnabled();
+    await page.getByTestId("player-next").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("3 of 13");
+    await expect(page.getByTestId("browser-frame")).toContainText("/proposals");
+    await expect(page.getByTestId("create-proposal")).toBeVisible();
+    await expect(page).toHaveURL(/utm_source=deck/);
+    await expect(page).toHaveURL(/step=3/);
+
     await page.getByTestId("create-proposal").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
+    await expect(page.getByTestId("tour-callout")).toContainText("4 of 13");
     await expect(page.getByTestId("browser-frame")).toContainText(
       "/proposals/add-new-proposal",
     );
     await expect(page).toHaveURL(/utm_source=deck/);
-    await expect(page).toHaveURL(/step=2/);
+    await expect(page).toHaveURL(/step=4/);
   });
 
   test("the landing page shortcut jumps straight to the vendor comparison", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("jump-to-comparison").click();
-    await expect(page).toHaveURL(/step=10/);
-    await expect(page.getByTestId("tour-callout")).toContainText("10 of 11");
+    await expect(page).toHaveURL(/step=12/);
+    await expect(page.getByTestId("tour-callout")).toContainText("12 of 13");
   });
 });
 
@@ -77,12 +105,18 @@ test("the landing-page waitlist accepts an email", async ({ page }) => {
 test.describe("player controls", () => {
   test("Back returns to the previous step and replays it", async ({ page }) => {
     await page.goto("/demo/northstar?step=1");
-    await page.getByTestId("create-proposal").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
+    await page.getByTestId("dashboard-new-proposal").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 13");
+    await expect(
+      page.getByRole("heading", { name: "Proposals", exact: true }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Previous step" }).click();
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 13");
     await expect(page).toHaveURL(/step=1/);
+    await expect(
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
+    ).toBeVisible();
     await expect(page.getByTestId("player-next")).toBeDisabled();
 
     // Back is unavailable on the first step.
@@ -91,26 +125,32 @@ test.describe("player controls", () => {
 
   test("ArrowLeft steps back once the current step is complete", async ({ page }) => {
     await page.goto("/demo/northstar?step=1");
-    await page.getByTestId("create-proposal").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("2 of 11");
+    await page.getByTestId("dashboard-new-proposal").click();
+    await expect(page.getByTestId("tour-callout")).toContainText("2 of 13");
 
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 13");
+    await expect(
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
+    ).toBeVisible();
   });
 
   test("Restart returns to step 1 with a clean scene", async ({ page }) => {
-    await page.goto("/demo/northstar?step=6");
+    await page.goto("/demo/northstar?step=8");
     await completeDraftReview(page);
     await page.getByTestId("publish-proposal").click();
     await page.getByTestId("confirm-publish").click();
-    await expect(page.getByTestId("tour-callout")).toContainText("7 of 11");
+    await expect(page.getByTestId("tour-callout")).toContainText("9 of 13");
     await expect(page.getByTestId("share-northstar-proposal")).toBeVisible();
 
     await page.getByTestId("player-restart").click();
 
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 13");
     await expect(page).toHaveURL(/step=1/);
-    await expect(page.getByTestId("create-proposal")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId("dashboard-new-proposal")).toBeVisible();
     await expect(page.getByTestId("player-next")).toBeDisabled();
   });
 
@@ -122,6 +162,10 @@ test.describe("player controls", () => {
     await expect(page.getByTestId("resume-tour-banner")).toBeVisible();
 
     // The simulated product still responds; it simply stops narrating.
+    await page.getByTestId("dashboard-new-proposal").click();
+    await expect(
+      page.getByRole("heading", { name: "Proposals", exact: true }),
+    ).toBeVisible();
     await page.getByTestId("create-proposal").click();
     await expect(page.getByTestId("assistant-send-brief")).toBeVisible();
     await page.getByTestId("assistant-send-brief").click();
@@ -133,14 +177,14 @@ test.describe("player controls", () => {
   });
 
   test("Generate Draft opens the reviewable artifact while exploring", async ({ page }) => {
-    await page.goto("/demo/northstar?step=5");
+    await page.goto("/demo/northstar?step=7");
     await page.getByTestId("explore-mode").click();
 
     await page.getByTestId("check-readiness").click();
     await page.getByTestId("review-final-proposal").click();
     await expect(page.getByTestId("draft-progress-card")).toBeVisible();
     await expect(page.getByTestId("generated-draft")).toBeVisible();
-    await expect(page).toHaveURL(/step=6/);
+    await expect(page).toHaveURL(/step=8/);
     await expect(page.getByTestId("tour-callout")).toBeHidden();
   });
 
@@ -156,7 +200,7 @@ test.describe("player controls", () => {
   });
 
   test("the finish summary close action returns to the product", async ({ page }) => {
-    await page.goto("/demo/northstar?step=11");
+    await page.goto("/demo/northstar?step=13");
     const trigger = page.getByTestId("finish-tour");
     await trigger.click();
 
@@ -198,7 +242,7 @@ test.describe("player controls", () => {
       ["requirements", "#matrix-title"],
       ["overview", "#overview-title"],
     ] as const) {
-      await page.goto("/demo/northstar?step=11");
+      await page.goto("/demo/northstar?step=13");
       await page.getByTestId("scene-recommendation").waitFor();
       await page.getByTestId(`intelligence-tab-${tab}`).click();
       await expect(page.locator(heading)).toBeVisible();
@@ -210,8 +254,11 @@ test.describe("player controls", () => {
     await page.getByTestId("finish-restart").click();
 
     await expect(page.getByTestId("finish-card")).toBeHidden();
-    await expect(page.getByTestId("tour-callout")).toContainText("1 of 11");
-    await expect(page.getByTestId("create-proposal")).toBeVisible();
+    await expect(page.getByTestId("tour-callout")).toContainText("1 of 13");
+    await expect(
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId("dashboard-new-proposal")).toBeVisible();
   });
 
   test("Close returns to the demo centre", async ({ page }) => {
@@ -226,7 +273,7 @@ test.describe("player controls", () => {
 
 test.describe("drawers and modals", () => {
   test("the citation drawer traps focus, closes on Escape, and restores focus", async ({ page }) => {
-    await page.goto("/demo/northstar?step=3");
+    await page.goto("/demo/northstar?step=5");
     await page.getByTestId("explore-mode").click();
     await page.getByTestId("use-sample-files").click();
     await expect(page.getByTestId("extract-requirements")).toBeEnabled();
@@ -254,7 +301,7 @@ test.describe("drawers and modals", () => {
   });
 
   test("the publish confirmation can be cancelled without publishing", async ({ page }) => {
-    await page.goto("/demo/northstar?step=6");
+    await page.goto("/demo/northstar?step=8");
     await completeDraftReview(page);
     await page.getByTestId("publish-proposal").click();
     await expect(page.getByTestId("publish-modal")).toBeVisible();

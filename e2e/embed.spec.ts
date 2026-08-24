@@ -37,14 +37,33 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   await expect(demo.getByTestId("welcome-card")).toBeVisible();
 
   await demo.getByTestId("start-tour").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("1 of 11");
+  await expect(demo.getByTestId("tour-callout")).toContainText("1 of 13");
+  await demo.getByTestId("dashboard-new-proposal").click();
+  await expect(demo.getByTestId("tour-callout")).toContainText("2 of 13");
+  const proposalActions = demo.getByRole("group", {
+    name: "Actions for Northstar Leadership Summit 2026",
+  });
+  await expect(proposalActions).toBeVisible();
+  await expect(proposalActions).toHaveAttribute(
+    "data-demo-anchor",
+    "proposal-actions-northstar",
+  );
+  for (const action of ["Copy", "View", "Edit", "Duplicate", "Delete", "Share"]) {
+    await expect(
+      proposalActions.getByRole("button", { name: new RegExp(`^${action}`) }),
+    ).toBeVisible();
+  }
+  await expect(demo.getByTestId("player-next")).toBeEnabled();
+  await demo.getByTestId("player-next").click();
+  await expect(demo.getByTestId("tour-callout")).toContainText("3 of 13");
+  await expect(demo.getByTestId("create-proposal")).toBeVisible();
   await demo.getByTestId("create-proposal").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("2 of 11");
+  await expect(demo.getByTestId("tour-callout")).toContainText("4 of 13");
   await expect(
     demo.getByRole("textbox", { name: "Describe your event or ask for help" }),
   ).toHaveValue(/Northstar Leadership Summit/);
   await demo.getByTestId("assistant-send-brief").click();
-  await expect(demo.getByTestId("tour-callout")).toContainText("3 of 11");
+  await expect(demo.getByTestId("tour-callout")).toContainText("5 of 13");
 
   await expect
     .poll(async () =>
@@ -57,9 +76,10 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
     .toEqual(
       expect.arrayContaining([
         "demo_started:",
-        "demo_step_viewed:3",
+        "demo_step_viewed:5",
         "demo_step_interaction:1",
-        "demo_step_interaction:2",
+        "demo_step_interaction:3",
+        "demo_step_interaction:4",
       ]),
     );
 
@@ -67,7 +87,7 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   for (const message of messages) {
     expect(message.version).toBe(1);
     expect(message.event.tourId).toBe("northstar");
-    expect(message.event.totalSteps).toBe(11);
+    expect(message.event.totalSteps).toBe(13);
     expect(typeof message.timestamp).toBe("number");
   }
 
@@ -75,8 +95,10 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
   expect(stepViewed.map((message) => message.event)).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ stepNumber: 1, stepId: "dashboard" }),
-      expect.objectContaining({ stepNumber: 2, stepId: "sources" }),
-      expect.objectContaining({ stepNumber: 3, stepId: "requirements" }),
+      expect.objectContaining({ stepNumber: 2, stepId: "proposals" }),
+      expect.objectContaining({ stepNumber: 3, stepId: "new-proposal" }),
+      expect.objectContaining({ stepNumber: 4, stepId: "sources" }),
+      expect.objectContaining({ stepNumber: 5, stepId: "requirements" }),
     ]),
   );
 
@@ -84,7 +106,11 @@ test("the embedded demo reports its lifecycle to the host page", async ({ page }
     .filter((message) => message.event.name === "demo_step_interaction")
     .map((message) => message.event.interactionId);
   expect(interactions).toEqual(
-    expect.arrayContaining(["dashboard.create-proposal", "sources.send-brief"]),
+    expect.arrayContaining([
+      "dashboard.open-proposals",
+      "dashboard.create-proposal",
+      "sources.send-brief",
+    ]),
   );
 
   // Restart and completion are reported too.
