@@ -14,6 +14,9 @@ export type CampaignStatus = "draft" | "sending" | "sent";
 
 const campaignEmailPattern = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
+export const campaignSampleRecipients =
+  "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example";
+
 export const campaignInvitationCopy = {
   defaultSubject: `Proposal for ${northstarEvent.title} - DXG RFP Tool`,
   defaultMessage: `Hello,
@@ -236,6 +239,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         draftReviewed: true,
         published: true,
         shareOpened: true,
+        campaignRecipients: campaignSampleRecipients,
       };
     case 9:
       return {
@@ -248,8 +252,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         draftReviewed: true,
         published: true,
         shareOpened: true,
-        campaignRecipients:
-          "proposals@signalhouse.example, rfp@harborlight.example, bids@lakesidelive.example",
+        campaignRecipients: campaignSampleRecipients,
         campaignSubject: campaignInvitationCopy.personalizedSubject,
         campaignMessage: campaignInvitationCopy.personalizedMessage,
         campaignPersonalized: true,
@@ -269,8 +272,7 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         draftReviewed: true,
         published: true,
         shareOpened: true,
-        campaignRecipients:
-          "proposals@signalhouse.example, rfp@harborlight.example, bids@lakesidelive.example",
+        campaignRecipients: campaignSampleRecipients,
         campaignSubject: campaignInvitationCopy.personalizedSubject,
         campaignMessage: campaignInvitationCopy.personalizedMessage,
         campaignPersonalized: true,

@@ -6,7 +6,10 @@ import DemoPlayer from "@/components/demo-player/DemoPlayer";
 import { DemoProvider } from "@/components/demo-player/DemoStore";
 import { northstarTour } from "@/data/tours";
 import type { DemoEvent } from "@/lib/demo-events";
-import { campaignInvitationCopy } from "@/lib/scene-state";
+import {
+  campaignInvitationCopy,
+  campaignSampleRecipients,
+} from "@/lib/scene-state";
 import type { DemoPosition } from "@/lib/step-url";
 
 const mockRouterPush = jest.fn();
@@ -89,9 +92,8 @@ const answerKeyQuestions = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 const sendCampaign = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(
-    screen.getByTestId("email-recipients"),
-    "bids@signalhouse.example",
+  expect(screen.getByTestId("email-recipients")).toHaveValue(
+    campaignSampleRecipients,
   );
   await user.click(screen.getByTestId("generate-personalized-draft"));
   await user.click(screen.getByTestId("email-review-confirmation"));
@@ -325,11 +327,22 @@ describe("scene continuity", () => {
 
     await expectStep(8);
     expect(screen.getByTestId("email-proposal-select")).toHaveValue("northstar");
+    expect(screen.getByTestId("email-recipients")).toHaveValue(
+      campaignSampleRecipients,
+    );
     expect(screen.getByTestId("player-next")).toBeDisabled();
-    expect(screen.getByTestId("generate-personalized-draft")).toBeDisabled();
+    expect(screen.getByTestId("generate-personalized-draft")).toBeEnabled();
     expect(screen.getByTestId("send-campaign")).toBeDisabled();
     expect(screen.queryByTestId("campaign-view-responses")).not.toBeInTheDocument();
-    expect(callout()).toHaveTextContent("Enter a valid fictional sample vendor email");
+    expect(callout()).toHaveTextContent("Click Generate personalized draft");
+
+    await user.clear(screen.getByTestId("email-recipients"));
+    expect(screen.getByTestId("email-recipients")).toHaveValue("");
+    expect(screen.getByTestId("generate-personalized-draft")).toBeDisabled();
+    expect(callout()).toHaveTextContent(
+      "Enter a valid fictional sample vendor email",
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     await user.type(screen.getByTestId("email-recipients"), "not-an-email");
     expect(screen.getByTestId("email-recipients")).toHaveAttribute(
@@ -345,7 +358,7 @@ describe("scene continuity", () => {
     await user.clear(screen.getByTestId("email-recipients"));
     await user.type(
       screen.getByTestId("email-recipients"),
-      "bids@signalhouse.example",
+      campaignSampleRecipients,
     );
     expect(screen.getByTestId("generate-personalized-draft")).toBeEnabled();
     expect(callout()).toHaveTextContent("Click Generate personalized draft");
@@ -437,8 +450,13 @@ describe("scene continuity", () => {
     expect(screen.getByTestId("browser-frame")).toHaveTextContent(
       "/email/send-email?proposalId=nls-2026-rfp-01",
     );
-    expect(callout()).toHaveTextContent("Enter a valid fictional sample vendor email");
+    expect(callout()).toHaveTextContent("Click Generate personalized draft");
     expect(callout()).not.toHaveTextContent("Click View vendor responses");
+    expect(
+      await screen.findByTestId("email-recipients", {}, { timeout: 4000 }),
+    ).toHaveValue(
+      campaignSampleRecipients,
+    );
     expect(
       await screen.findByTestId("email-subject", {}, { timeout: 4000 }),
     ).toHaveValue(campaignInvitationCopy.defaultSubject);

@@ -1,6 +1,7 @@
 import { getTour, northstarTour, resolveStepText, tours, VENDOR_COMPARISON_STEP } from "@/data/tours";
 import {
   campaignInvitationCopy,
+  campaignSampleRecipients,
   initialSceneState,
   sceneStateForStep,
 } from "@/lib/scene-state";
@@ -127,6 +128,8 @@ describe("tour configuration", () => {
 
     const campaign = northstarTour.steps.find((step) => step.id === "campaign")!;
     expect(campaign.anchor(initialSceneState)).toBe("campaign-recipients");
+    expect(campaign.anchor(sceneStateForStep(8))).toBe("campaign-generate-draft");
+    expect(sceneStateForStep(8).campaignRecipients).toBe(campaignSampleRecipients);
     expect(
       campaign.anchor({
         ...initialSceneState,

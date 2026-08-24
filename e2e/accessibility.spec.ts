@@ -159,8 +159,22 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   await page.keyboard.press("Enter");
 
   await expect(page.getByTestId("tour-callout")).toContainText("8 of 11");
+  await expect(page.getByTestId("email-recipients")).toHaveValue(
+    "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
+  );
   expect(await pressUntilFocused("email-recipients")).toBe(true);
-  await page.keyboard.type("bids@signalhouse.example");
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("Backspace");
+  await expect(page.getByTestId("tour-callout")).toContainText(
+    "Enter a valid fictional sample vendor email",
+  );
+  await expect(page.getByTestId("generate-personalized-draft")).toBeDisabled();
+  await page.keyboard.type(
+    "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
+  );
+  await expect(page.getByTestId("tour-callout")).toContainText(
+    "Click Generate personalized draft",
+  );
   expect(await pressUntilFocused("generate-personalized-draft")).toBe(true);
   await page.keyboard.press("Enter");
   expect(await pressUntilFocused("email-review-confirmation")).toBe(true);

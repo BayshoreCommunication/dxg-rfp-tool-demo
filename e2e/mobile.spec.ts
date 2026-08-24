@@ -17,7 +17,7 @@ test("the callout becomes a bottom sheet and never covers its target", async ({ 
   const targets = new Map([
     [1, "dashboard-create-proposal"],
     [4, "clarification-attendance"],
-    [8, "campaign-recipients"],
+    [8, "campaign-generate-draft"],
     [10, "comparison-inspect-backup-stream"],
   ]);
 

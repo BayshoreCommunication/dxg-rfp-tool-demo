@@ -1,5 +1,6 @@
 import {
   campaignInvitationCopy,
+  campaignSampleRecipients,
   campaignRecipientsAreValid,
   initialSceneState,
   parseCampaignRecipients,
@@ -325,7 +326,8 @@ describe("sceneStateForStep", () => {
     expect(step8.draftReviewed).toBe(true);
     expect(step8.published).toBe(true);
     expect(step8.shareOpened).toBe(true);
-    expect(step8.campaignRecipients).toBe("");
+    expect(step8.campaignRecipients).toBe(campaignSampleRecipients);
+    expect(campaignRecipientsAreValid(step8.campaignRecipients)).toBe(true);
     expect(step8.campaignSubject).toBe(campaignInvitationCopy.defaultSubject);
     expect(step8.campaignMessage).toBe(campaignInvitationCopy.defaultMessage);
     expect(step8.campaignPersonalized).toBe(false);

@@ -110,11 +110,21 @@ test("completes the whole guided tour through the required interactions", async 
   const recipients = page.getByTestId("email-recipients");
   const personalize = page.getByTestId("generate-personalized-draft");
   const sendCampaign = page.getByTestId("send-campaign");
-  await expect(personalize).toBeDisabled();
+  await expect(recipients).toHaveValue(
+    "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
+  );
+  await expect(callout).toContainText("Click Generate personalized draft");
+  await expect(personalize).toBeEnabled();
   await expect(sendCampaign).toBeDisabled();
 
+  await recipients.fill("");
+  await expect(callout).toContainText(
+    "Enter a valid fictional sample vendor email",
+  );
+  await expect(personalize).toBeDisabled();
+
   await recipients.fill(
-    "bids@signalhouse.example, proposals@harborlight.example",
+    "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
   );
   await expect(callout).toContainText("Click Generate personalized draft");
   await expect(personalize).toBeEnabled();

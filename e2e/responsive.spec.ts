@@ -100,7 +100,7 @@ const stepAnchors: Record<number, string> = {
   5: "proposal-check-readiness",
   6: "review-generated-draft",
   7: "proposal-share-northstar",
-  8: "campaign-recipients",
+  8: "campaign-generate-draft",
   9: "responses-compare",
   10: "comparison-inspect-backup-stream",
   11: "recommendation-finish",
@@ -570,15 +570,34 @@ for (const viewport of viewports) {
           }
 
           if (stepNumber === 8) {
-            await page
-              .getByTestId("email-recipients")
-              .fill("bids@signalhouse.example, proposals@harborlight.example");
+            const recipients = page.getByTestId("email-recipients");
+            await expect(recipients).toHaveValue(
+              "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
+            );
             await expectGuidedStateFits(
               page,
               route,
               stepNumber,
               "campaign-generate-draft",
               "sample recipients ready",
+            );
+            await recipients.fill("");
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "campaign-recipients",
+              "sample recipients cleared",
+            );
+            await recipients.fill(
+              "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example",
+            );
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "campaign-generate-draft",
+              "sample recipients restored",
             );
             await activate(page.getByTestId("generate-personalized-draft"));
             await expectGuidedStateFits(
