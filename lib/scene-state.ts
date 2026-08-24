@@ -17,6 +17,13 @@ const campaignEmailPattern = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 export const campaignSampleRecipients =
   "bids@signalhouse.example, proposals@harborlight.example, rfp@lakesidelive.example";
 
+export const clarificationSampleAnswers = {
+  totalAttendance: "450",
+  eventStartDate: "2026-09-14",
+  eventEndDate: "2026-09-16",
+  eventRoomCount: "3",
+} as const;
+
 export const campaignInvitationCopy = {
   defaultSubject: `Proposal for ${northstarEvent.title} - DXG RFP Tool`,
   defaultMessage: `Hello,
@@ -183,12 +190,9 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
   };
   const questionReady: Partial<SceneState> = {
     ...informationReady,
+    ...clarificationSampleAnswers,
     clarificationQuestionStep: 4,
     eventFormat: "hybrid",
-    totalAttendance: "450",
-    eventStartDate: "2026-09-14",
-    eventEndDate: "2026-09-16",
-    eventRoomCount: "3",
     clarificationChoiceId: "optional",
     clarificationApplied: true,
   };
@@ -205,7 +209,11 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
     case 3:
       return { ...initialSceneState, ...conversationReady };
     case 4:
-      return { ...initialSceneState, ...informationReady };
+      return {
+        ...initialSceneState,
+        ...informationReady,
+        ...clarificationSampleAnswers,
+      };
     case 5:
       return { ...initialSceneState, ...questionReady };
     case 6:

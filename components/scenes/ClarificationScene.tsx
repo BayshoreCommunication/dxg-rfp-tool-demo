@@ -19,10 +19,11 @@ import { clarification, northstarEvent, northstarSources } from "@/data/northsta
 import { cn } from "@/lib/cn";
 
 export default function ClarificationScene() {
-  const { scene, dispatchScene, completeInteraction } = useDemo();
+  const { scene, phase, dispatchScene, completeInteraction } = useDemo();
   const questionStep = scene.clarificationQuestionStep;
   const chosen = scene.clarificationChoiceId;
   const applied = scene.clarificationApplied;
+  const answersLocked = phase !== "explore";
 
   const currentAnswered =
     questionStep === 1
@@ -108,14 +109,61 @@ export default function ClarificationScene() {
                 <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">How many people will attend?</h2>
                 <p className="mt-1.5 text-sm leading-6 text-slate-600">Use the expected total attendance. RFPilot uses it to size rooms, screens, audio coverage, staffing, and connectivity.</p>
                 <label htmlFor="clarification-attendance" className="mt-4 block text-xs font-bold uppercase tracking-wide text-slate-700">Total attendance</label>
-                <input id="clarification-attendance" data-demo-anchor="clarification-attendance" data-testid="clarification-attendance" type="number" min="1" value={scene.totalAttendance} onChange={(event) => dispatchScene({ type: "set-clarification-detail", field: "totalAttendance", value: event.target.value })} placeholder="e.g. 450" className="mt-2 min-h-12 w-full max-w-sm rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100" />
+                <input
+                  id="clarification-attendance"
+                  data-demo-anchor="clarification-attendance"
+                  data-testid="clarification-attendance"
+                  type="number"
+                  min="1"
+                  value={scene.totalAttendance}
+                  readOnly={answersLocked}
+                  onChange={(event) =>
+                    dispatchScene({
+                      type: "set-clarification-detail",
+                      field: "totalAttendance",
+                      value: event.target.value,
+                    })
+                  }
+                  placeholder="e.g. 450"
+                  className={cn(
+                    "mt-2 min-h-12 w-full max-w-sm rounded-xl border border-slate-300 px-4 text-base font-semibold text-slate-900 outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100",
+                    answersLocked ? "cursor-default bg-slate-50" : "bg-white",
+                  )}
+                />
               </>
             ) : questionStep === 2 ? (
               <>
                 <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">When does the event start?</h2>
-                <p className="mt-1.5 text-sm leading-6 text-slate-600">You already said this is a three-day event. Enter the start date and RFPilot will calculate the end date.</p>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">
+                  {answersLocked
+                    ? "The fictional sample start date is already filled in, and RFPilot calculated the three-day end date."
+                    : "You already said this is a three-day event. Enter the start date and RFPilot will calculate the end date."}
+                </p>
                 <div className="mt-4 max-w-sm">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-700">Start date<input data-demo-anchor="clarification-start-date" data-testid="clarification-start-date" type="date" value={scene.eventStartDate} onClick={openDatePicker} onChange={(event) => dispatchScene({ type: "set-clarification-detail", field: "eventStartDate", value: event.target.value })} className="mt-2 block min-h-12 w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 [color-scheme:light] outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100" /></label>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                    Start date
+                    <input
+                      data-demo-anchor="clarification-start-date"
+                      data-testid="clarification-start-date"
+                      type="date"
+                      value={scene.eventStartDate}
+                      readOnly={answersLocked}
+                      onClick={answersLocked ? undefined : openDatePicker}
+                      onChange={(event) =>
+                        dispatchScene({
+                          type: "set-clarification-detail",
+                          field: "eventStartDate",
+                          value: event.target.value,
+                        })
+                      }
+                      className={cn(
+                        "mt-2 block min-h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 [color-scheme:light] outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100",
+                        answersLocked
+                          ? "cursor-default bg-slate-50"
+                          : "cursor-pointer bg-white",
+                      )}
+                    />
+                  </label>
                   {scene.eventEndDate ? <p className="mt-2 text-xs font-semibold text-emerald-700">Three-day event ends {scene.eventEndDate}.</p> : null}
                 </div>
               </>
@@ -124,7 +172,27 @@ export default function ClarificationScene() {
                 <h2 id="guided-question-title" className="mt-5 text-xl font-extrabold text-slate-900">How many event rooms need production support?</h2>
                 <p className="mt-1.5 text-sm leading-6 text-slate-600">Each physical room becomes its own room specification module with schedule, AV, recording, lighting, and crew fields.</p>
                 <label htmlFor="clarification-room-count" className="mt-4 block text-xs font-bold uppercase tracking-wide text-slate-700">Number of event rooms</label>
-                <input id="clarification-room-count" data-demo-anchor="clarification-room-count" data-testid="clarification-room-count" type="number" min="1" value={scene.eventRoomCount} onChange={(event) => dispatchScene({ type: "set-clarification-detail", field: "eventRoomCount", value: event.target.value })} placeholder="e.g. 3" className="mt-2 min-h-12 w-full max-w-sm rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-900 outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100" />
+                <input
+                  id="clarification-room-count"
+                  data-demo-anchor="clarification-room-count"
+                  data-testid="clarification-room-count"
+                  type="number"
+                  min="1"
+                  value={scene.eventRoomCount}
+                  readOnly={answersLocked}
+                  onChange={(event) =>
+                    dispatchScene({
+                      type: "set-clarification-detail",
+                      field: "eventRoomCount",
+                      value: event.target.value,
+                    })
+                  }
+                  placeholder="e.g. 3"
+                  className={cn(
+                    "mt-2 min-h-12 w-full max-w-sm rounded-xl border border-slate-300 px-4 text-base font-semibold text-slate-900 outline-none focus:border-[#008ad2] focus:ring-4 focus:ring-cyan-100",
+                    answersLocked ? "cursor-default bg-slate-50" : "bg-white",
+                  )}
+                />
               </>
             ) : (
               <>

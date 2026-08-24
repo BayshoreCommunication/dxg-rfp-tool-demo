@@ -2,6 +2,7 @@ import {
   campaignInvitationCopy,
   campaignSampleRecipients,
   campaignRecipientsAreValid,
+  clarificationSampleAnswers,
   initialSceneState,
   parseCampaignRecipients,
   sceneReducer,
@@ -296,6 +297,28 @@ describe("sceneReducer", () => {
 });
 
 describe("sceneStateForStep", () => {
+  it("prefills the typed clarification answers for the guided fourth step", () => {
+    const step3 = sceneStateForStep(3);
+    const step4 = sceneStateForStep(4);
+
+    expect(step3.totalAttendance).toBe("");
+    expect(step3.eventStartDate).toBe("");
+    expect(step3.eventRoomCount).toBe("");
+    expect(step4.clarificationQuestionStep).toBe(1);
+    expect(step4.totalAttendance).toBe(
+      clarificationSampleAnswers.totalAttendance,
+    );
+    expect(step4.eventStartDate).toBe(
+      clarificationSampleAnswers.eventStartDate,
+    );
+    expect(step4.eventEndDate).toBe(clarificationSampleAnswers.eventEndDate);
+    expect(step4.eventRoomCount).toBe(
+      clarificationSampleAnswers.eventRoomCount,
+    );
+    expect(step4.clarificationChoiceId).toBeNull();
+    expect(step4.clarificationApplied).toBe(false);
+  });
+
   it("gives campaign and response deep links only their prerequisite state", () => {
     const step7 = sceneStateForStep(7);
     const step8 = sceneStateForStep(8);

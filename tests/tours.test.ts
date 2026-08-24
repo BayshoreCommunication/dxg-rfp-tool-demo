@@ -89,6 +89,28 @@ describe("tour configuration", () => {
 
     const clarification = northstarTour.steps[3]!;
     expect(clarification.anchor(initialSceneState)).toBe("clarification-attendance");
+    const guidedClarification = sceneStateForStep(4);
+    expect(clarification.anchor(guidedClarification)).toBe(
+      "clarification-next-question",
+    );
+    expect(
+      resolveStepText(clarification.actionHint, guidedClarification, false),
+    ).toBe("Click Save & next question");
+    expect(resolveStepText(clarification.body, guidedClarification, false)).toContain(
+      "continue without typing",
+    );
+    for (const clarificationQuestionStep of [2, 3]) {
+      const guidedQuestion = {
+        ...guidedClarification,
+        clarificationQuestionStep,
+      };
+      expect(clarification.anchor(guidedQuestion)).toBe(
+        "clarification-next-question",
+      );
+      expect(
+        resolveStepText(clarification.actionHint, guidedQuestion, false),
+      ).toBe("Click Save & next question");
+    }
     expect(
       clarification.anchor({ ...initialSceneState, totalAttendance: "450" }),
     ).toBe("clarification-next-question");

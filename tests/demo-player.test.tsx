@@ -82,11 +82,22 @@ const completeDraftReview = async (user: ReturnType<typeof userEvent.setup>) => 
 };
 
 const answerKeyQuestions = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByTestId("clarification-attendance"), "450");
+  expect(screen.getByTestId("clarification-attendance")).toHaveValue(450);
+  expect(screen.getByTestId("clarification-attendance")).toHaveAttribute(
+    "readonly",
+  );
   await user.click(screen.getByTestId("clarification-next-question"));
-  await user.type(screen.getByTestId("clarification-start-date"), "2026-09-14");
+  expect(screen.getByTestId("clarification-start-date")).toHaveValue(
+    "2026-09-14",
+  );
+  expect(screen.getByTestId("clarification-start-date")).toHaveAttribute(
+    "readonly",
+  );
   await user.click(screen.getByTestId("clarification-next-question"));
-  await user.type(screen.getByTestId("clarification-room-count"), "3");
+  expect(screen.getByTestId("clarification-room-count")).toHaveValue(3);
+  expect(screen.getByTestId("clarification-room-count")).toHaveAttribute(
+    "readonly",
+  );
   await user.click(screen.getByTestId("clarification-next-question"));
   await user.click(screen.getByTestId("clarification-option-optional"));
 };
@@ -181,6 +192,30 @@ describe("required-interaction gating", () => {
       stepId: "clarification",
       interactionId: "clarification.apply",
     });
+  });
+
+  it("prefills and locks typed answers during the tour, then unlocks them in Explore", async () => {
+    const { user } = renderPlayer({ kind: "step", stepNumber: 4 });
+
+    await expectStep(4);
+    const attendance = screen.getByTestId("clarification-attendance");
+    expect(attendance).toHaveValue(450);
+    expect(attendance).toHaveAttribute("readonly");
+    expect(callout()).toHaveTextContent("Click Save & next question");
+
+    await user.click(screen.getByTestId("explore-mode"));
+    expect(screen.queryByTestId("tour-callout")).not.toBeInTheDocument();
+    expect(attendance).not.toHaveAttribute("readonly");
+    await user.clear(attendance);
+    await user.type(attendance, "600");
+    expect(attendance).toHaveValue(600);
+
+    await user.clear(attendance);
+    await user.click(screen.getByTestId("resume-tour-banner"));
+    await expectStep(4);
+    expect(attendance).toHaveValue(450);
+    expect(attendance).toHaveAttribute("readonly");
+    expect(callout()).toHaveTextContent("Click Save & next question");
   });
 
   it("keeps source extraction gated until both files are ready", async () => {

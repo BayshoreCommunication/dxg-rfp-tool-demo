@@ -18,6 +18,7 @@ import {
   type EmitOptions,
 } from "@/lib/demo-events";
 import {
+  clarificationSampleAnswers,
   sceneReducer,
   sceneStateForStep,
   type SceneAction,
@@ -270,6 +271,23 @@ export function DemoProvider({
   }, [step.id, step.number, totalSteps, tour.id, track]);
 
   const resumeTour = useCallback(() => {
+    if (step.number === 4) {
+      dispatchScene({
+        type: "set-clarification-detail",
+        field: "totalAttendance",
+        value: clarificationSampleAnswers.totalAttendance,
+      });
+      dispatchScene({
+        type: "set-clarification-detail",
+        field: "eventStartDate",
+        value: clarificationSampleAnswers.eventStartDate,
+      });
+      dispatchScene({
+        type: "set-clarification-detail",
+        field: "eventRoomCount",
+        value: clarificationSampleAnswers.eventRoomCount,
+      });
+    }
     setPhase("touring");
     track({
       name: "demo_tour_resumed",

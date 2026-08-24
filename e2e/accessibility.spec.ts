@@ -108,18 +108,23 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("tour-callout")).toContainText("4 of 11");
 
+  await expect(page.getByTestId("clarification-attendance")).toHaveValue("450");
+  await expect(page.getByTestId("clarification-attendance")).not.toBeEditable();
   expect(await pressUntilFocused("clarification-attendance")).toBe(true);
-  await page.keyboard.type("450");
   expect(await pressUntilFocused("clarification-next-question")).toBe(true);
   await page.keyboard.press("Enter");
 
+  await expect(page.getByTestId("clarification-start-date")).toHaveValue(
+    "2026-09-14",
+  );
+  await expect(page.getByTestId("clarification-start-date")).not.toBeEditable();
   expect(await pressUntilFocused("clarification-start-date")).toBe(true);
-  await page.keyboard.type("09142026");
   expect(await pressUntilFocused("clarification-next-question")).toBe(true);
   await page.keyboard.press("Enter");
 
+  await expect(page.getByTestId("clarification-room-count")).toHaveValue("3");
+  await expect(page.getByTestId("clarification-room-count")).not.toBeEditable();
   expect(await pressUntilFocused("clarification-room-count")).toBe(true);
-  await page.keyboard.type("3");
   expect(await pressUntilFocused("clarification-next-question")).toBe(true);
   await page.keyboard.press("Enter");
 

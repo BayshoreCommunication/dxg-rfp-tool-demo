@@ -96,7 +96,7 @@ const stepAnchors: Record<number, string> = {
   1: "dashboard-create-proposal",
   2: "assistant-send-brief",
   3: "assistant-continue-from-chat",
-  4: "clarification-attendance",
+  4: "clarification-next-question",
   5: "proposal-check-readiness",
   6: "review-generated-draft",
   7: "proposal-share-northstar",
@@ -492,11 +492,40 @@ for (const viewport of viewports) {
           }
 
           if (stepNumber === 4) {
-            await page.getByTestId("clarification-attendance").fill("450");
+            await expect(page.getByTestId("clarification-attendance")).toHaveValue(
+              "450",
+            );
+            await expect(
+              page.getByTestId("clarification-attendance"),
+            ).not.toBeEditable();
             await activate(page.getByTestId("clarification-next-question"));
-            await page.getByTestId("clarification-start-date").fill("2026-09-14");
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "clarification-next-question",
+              "prefilled start date",
+            );
+            await expect(page.getByTestId("clarification-start-date")).toHaveValue(
+              "2026-09-14",
+            );
+            await expect(
+              page.getByTestId("clarification-start-date"),
+            ).not.toBeEditable();
             await activate(page.getByTestId("clarification-next-question"));
-            await page.getByTestId("clarification-room-count").fill("3");
+            await expectGuidedStateFits(
+              page,
+              route,
+              stepNumber,
+              "clarification-next-question",
+              "prefilled room count",
+            );
+            await expect(page.getByTestId("clarification-room-count")).toHaveValue(
+              "3",
+            );
+            await expect(
+              page.getByTestId("clarification-room-count"),
+            ).not.toBeEditable();
             await activate(page.getByTestId("clarification-next-question"));
             await activate(page.getByTestId("clarification-option-optional"));
             await expectGuidedStateFits(

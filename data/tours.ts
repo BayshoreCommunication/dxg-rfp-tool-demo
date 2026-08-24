@@ -195,7 +195,11 @@ export const northstarTour: Tour = {
       eyebrow: "Step 4 · Answer Key Questions",
       title: "Answer only what the draft still needs",
       body: (state) =>
-        `Question ${state.clarificationQuestionStep} of 4 asks for ${clarificationQuestionLabel(state)}. RFPilot already carried forward “three-day hybrid” from your brief, so it asks only for details that are still missing.`,
+        `Question ${state.clarificationQuestionStep} of 4 asks for ${clarificationQuestionLabel(state)}. RFPilot already carried forward “three-day hybrid” from your brief.${
+          state.clarificationQuestionStep < 4
+            ? " A fictional sample answer is prefilled, so continue without typing."
+            : " It asks only for the remaining scope choice."
+        }`,
       actionHint: (state) => {
         if (!clarificationAnswered(state)) {
           return [

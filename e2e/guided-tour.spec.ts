@@ -42,12 +42,21 @@ test("completes the whole guided tour through the required interactions", async 
   // Step 4 — clarification
   await expect(callout).toContainText("4 of 11");
   await expect(callout).toContainText("carried forward “three-day hybrid”");
-  await page.getByTestId("clarification-attendance").fill("450");
+  await expect(callout).toContainText("Click Save & next question");
+  const attendance = page.getByTestId("clarification-attendance");
+  await expect(attendance).toHaveValue("450");
+  await expect(attendance).not.toBeEditable();
   await page.getByTestId("clarification-next-question").click();
-  await page.getByTestId("clarification-start-date").fill("2026-09-14");
+  await expect(callout).toContainText("Click Save & next question");
+  const startDate = page.getByTestId("clarification-start-date");
+  await expect(startDate).toHaveValue("2026-09-14");
+  await expect(startDate).not.toBeEditable();
   await expect(page.getByText("Three-day event ends 2026-09-16.")).toBeVisible();
   await page.getByTestId("clarification-next-question").click();
-  await page.getByTestId("clarification-room-count").fill("3");
+  await expect(callout).toContainText("Click Save & next question");
+  const roomCount = page.getByTestId("clarification-room-count");
+  await expect(roomCount).toHaveValue("3");
+  await expect(roomCount).not.toBeEditable();
   await page.getByTestId("clarification-next-question").click();
   const optionalPricing = page.getByRole("radio", { name: /Request optional pricing/i });
   await expect(optionalPricing).not.toBeChecked();
