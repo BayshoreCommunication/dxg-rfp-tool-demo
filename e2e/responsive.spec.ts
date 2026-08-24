@@ -604,17 +604,11 @@ for (const viewport of viewports) {
               page,
               route,
               stepNumber,
-              "campaign-review-confirmation",
-              "personalized invitation generated",
-            );
-            await page.getByTestId("email-review-confirmation").check();
-            await expectGuidedStateFits(
-              page,
-              route,
-              stepNumber,
               "campaign-send",
-              "invitation reviewed",
+              "personalized invitation generated and checked automatically",
             );
+            await expect(page.getByTestId("email-review-confirmation")).toBeChecked();
+            await expect(page.getByTestId("email-review-confirmation")).toBeDisabled();
             await activate(page.getByTestId("send-campaign"));
             await expect(page.getByTestId("campaign-sent-status")).toBeVisible();
             await expectGuidedStateFits(

@@ -132,11 +132,11 @@ test("completes the whole guided tour through the required interactions", async 
   await expect(page.getByTestId("email-subject")).toHaveValue(
     /Invitation to respond/,
   );
-  await expect(callout).toContainText("Confirm the recipients and invitation text");
+  await expect(callout).toContainText("Click Send Campaign");
 
   const reviewConfirmation = page.getByTestId("email-review-confirmation");
-  await reviewConfirmation.check();
-  await expect(callout).toContainText("Click Send Campaign");
+  await expect(reviewConfirmation).toBeChecked();
+  await expect(reviewConfirmation).toBeDisabled();
   await expect(sendCampaign).toBeEnabled();
   await sendCampaign.click();
   await expect(sendCampaign).toHaveAttribute("aria-busy", "true");

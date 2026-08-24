@@ -326,18 +326,15 @@ export const northstarTour: Tour = {
           return "Generate the event-specific subject and message. The result stays editable, so a planner keeps control of the final invitation.";
         }
         if (!state.campaignSubject.trim()) {
-          return "Add a subject before confirming the final invitation review.";
+          return "Add a subject before sending the final invitation.";
         }
         if (!state.campaignMessage.trim()) {
-          return "Add an invitation message before confirming the final review.";
-        }
-        if (!state.campaignReviewed) {
-          return "Review the recipients and invitation text, then confirm that the campaign is ready for the explicit final send.";
+          return "Add an invitation message before sending the final invitation.";
         }
         if (state.campaignStatus === "sending") {
           return "RFPilot is sending the invitation campaign. No real email is sent from this deterministic product demo.";
         }
-        return "The recipients and personalized invitation are reviewed. Send the campaign to open the secure response path for each vendor.";
+        return "The recipients and personalized invitation are ready. Send the campaign to open the secure response path for each vendor.";
       },
       actionHint: (state) => {
         if (state.campaignStatus === "sent") return "Click View vendor responses";
@@ -347,7 +344,6 @@ export const northstarTour: Tour = {
         if (!state.campaignPersonalized) return "Click Generate personalized draft";
         if (!state.campaignSubject.trim()) return "Add an invitation subject";
         if (!state.campaignMessage.trim()) return "Add an invitation message";
-        if (!state.campaignReviewed) return "Confirm the recipients and invitation text";
         if (state.campaignStatus === "sending") return "Sending the campaign";
         return "Click Send Campaign";
       },
@@ -360,7 +356,6 @@ export const northstarTour: Tour = {
         if (!state.campaignPersonalized) return "campaign-generate-draft";
         if (!state.campaignSubject.trim()) return "campaign-subject";
         if (!state.campaignMessage.trim()) return "campaign-message";
-        if (!state.campaignReviewed) return "campaign-review-confirmation";
         return "campaign-send";
       },
       placement: "auto",

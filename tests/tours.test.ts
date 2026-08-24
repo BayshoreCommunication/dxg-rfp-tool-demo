@@ -194,21 +194,12 @@ describe("tour configuration", () => {
         campaignSubject: campaignInvitationCopy.personalizedSubject,
         campaignMessage: campaignInvitationCopy.personalizedMessage,
       }),
-    ).toBe("campaign-review-confirmation");
-    expect(
-      campaign.anchor({
-        ...initialSceneState,
-        campaignRecipients: "bids@signalhouse.example",
-        campaignPersonalized: true,
-        campaignReviewed: true,
-      }),
     ).toBe("campaign-send");
     expect(
       campaign.anchor({
         ...initialSceneState,
         campaignRecipients: "bids@signalhouse.example",
         campaignPersonalized: true,
-        campaignReviewed: true,
         campaignStatus: "sending",
       }),
     ).toBe("campaign-send");
@@ -217,7 +208,6 @@ describe("tour configuration", () => {
         ...initialSceneState,
         campaignRecipients: "bids@signalhouse.example",
         campaignPersonalized: true,
-        campaignReviewed: true,
         campaignStatus: "sent",
       }),
     ).toBe("campaign-view-responses");

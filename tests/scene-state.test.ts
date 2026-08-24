@@ -165,7 +165,6 @@ describe("sceneReducer", () => {
       { type: "set-campaign-subject", value: "Edited subject" },
       { type: "set-campaign-message", value: "Edited message" },
       { type: "generate-personalized-campaign" },
-      { type: "set-campaign-reviewed", reviewed: true },
       { type: "request-campaign-send" },
     ];
 
@@ -183,19 +182,21 @@ describe("sceneReducer", () => {
     expect(edited.campaignRecipients).toBe(SAMPLE_RECIPIENTS);
   });
 
-  it("keeps campaign sending gated behind valid recipients, personalization, and review", () => {
+  it("keeps campaign sending gated behind valid recipients and complete personalized copy", () => {
     const campaign = sceneStateForStep(8);
     const invalid = reduce(
       campaign,
       { type: "set-campaign-recipients", value: "not-an-email" },
       { type: "generate-personalized-campaign" },
-      { type: "set-campaign-reviewed", reviewed: true },
       { type: "request-campaign-send" },
     );
     expect(invalid.campaignRecipients).toBe("not-an-email");
     expect(invalid.campaignPersonalized).toBe(false);
-    expect(invalid.campaignReviewed).toBe(false);
     expect(invalid.campaignStatus).toBe("draft");
+
+    expect(
+      sceneReducer(campaign, { type: "request-campaign-send" }),
+    ).toBe(campaign);
 
     const personalized = reduce(
       campaign,
@@ -209,16 +210,9 @@ describe("sceneReducer", () => {
     expect(personalized.campaignMessage).toBe(
       campaignInvitationCopy.personalizedMessage,
     );
-    expect(
-      sceneReducer(personalized, { type: "request-campaign-send" }),
-    ).toBe(personalized);
-
-    const reviewed = sceneReducer(personalized, {
-      type: "set-campaign-reviewed",
-      reviewed: true,
+    const sending = sceneReducer(personalized, {
+      type: "request-campaign-send",
     });
-    const sending = sceneReducer(reviewed, { type: "request-campaign-send" });
-    expect(reviewed.campaignReviewed).toBe(true);
     expect(sending.campaignStatus).toBe("sending");
 
     const sent = sceneReducer(sending, { type: "complete-campaign-send" });
@@ -231,39 +225,35 @@ describe("sceneReducer", () => {
     ).toBe(sent);
   });
 
-  it("clears campaign review when recipients or invitation copy change", () => {
-    const reviewed = reduce(
+  it("keeps valid invitation edits sendable without a manual review step", () => {
+    const personalized = reduce(
       sceneStateForStep(8),
       { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
       { type: "generate-personalized-campaign" },
-      { type: "set-campaign-reviewed", reviewed: true },
     );
-    expect(reviewed.campaignReviewed).toBe(true);
 
-    const changed = sceneReducer(reviewed, {
+    const changed = sceneReducer(personalized, {
       type: "set-campaign-recipients",
       value: "new-vendor@example.com",
     });
     expect(changed.campaignPersonalized).toBe(true);
-    expect(changed.campaignReviewed).toBe(false);
+    expect(
+      sceneReducer(changed, { type: "request-campaign-send" }).campaignStatus,
+    ).toBe("sending");
 
-    const revisedSubject = sceneReducer(reviewed, {
+    const revisedSubject = sceneReducer(personalized, {
       type: "set-campaign-subject",
       value: `${campaignInvitationCopy.personalizedSubject} — revised`,
     });
-    expect(revisedSubject.campaignReviewed).toBe(false);
+    expect(
+      sceneReducer(revisedSubject, { type: "request-campaign-send" })
+        .campaignStatus,
+    ).toBe("sending");
 
-    const blankSubject = sceneReducer(reviewed, {
+    const blankSubject = sceneReducer(personalized, {
       type: "set-campaign-subject",
       value: "   ",
     });
-    expect(blankSubject.campaignReviewed).toBe(false);
-    expect(
-      sceneReducer(blankSubject, {
-        type: "set-campaign-reviewed",
-        reviewed: true,
-      }),
-    ).toBe(blankSubject);
     expect(
       sceneReducer(blankSubject, { type: "request-campaign-send" }),
     ).toBe(blankSubject);
@@ -272,17 +262,15 @@ describe("sceneReducer", () => {
       type: "set-campaign-subject",
       value: campaignInvitationCopy.personalizedSubject,
     });
-    const reviewedAgain = sceneReducer(subjectRestored, {
-      type: "set-campaign-reviewed",
-      reviewed: true,
-    });
-    expect(reviewedAgain.campaignReviewed).toBe(true);
+    expect(
+      sceneReducer(subjectRestored, { type: "request-campaign-send" })
+        .campaignStatus,
+    ).toBe("sending");
 
-    const blankMessage = sceneReducer(reviewedAgain, {
+    const blankMessage = sceneReducer(subjectRestored, {
       type: "set-campaign-message",
       value: "",
     });
-    expect(blankMessage.campaignReviewed).toBe(false);
     expect(
       sceneReducer(blankMessage, { type: "request-campaign-send" }),
     ).toBe(blankMessage);
@@ -293,7 +281,6 @@ describe("sceneReducer", () => {
       sceneStateForStep(8),
       { type: "set-campaign-recipients", value: SAMPLE_RECIPIENTS },
       { type: "generate-personalized-campaign" },
-      { type: "set-campaign-reviewed", reviewed: true },
       { type: "request-campaign-send" },
       { type: "complete-campaign-send" },
       { type: "open-fact-citation", factId: "union-labor" },
@@ -331,7 +318,6 @@ describe("sceneStateForStep", () => {
     expect(step8.campaignSubject).toBe(campaignInvitationCopy.defaultSubject);
     expect(step8.campaignMessage).toBe(campaignInvitationCopy.defaultMessage);
     expect(step8.campaignPersonalized).toBe(false);
-    expect(step8.campaignReviewed).toBe(false);
     expect(step8.campaignStatus).toBe("draft");
     expect(step8.comparisonRequested).toBe(false);
 
@@ -344,7 +330,6 @@ describe("sceneStateForStep", () => {
       campaignInvitationCopy.personalizedMessage,
     );
     expect(step9.campaignPersonalized).toBe(true);
-    expect(step9.campaignReviewed).toBe(true);
     expect(step9.comparisonRequested).toBe(false);
 
     expect(step10.campaignStatus).toBe("sent");
@@ -376,7 +361,6 @@ describe("sceneStateForStep", () => {
       "published",
       "shareOpened",
       "campaignPersonalized",
-      "campaignReviewed",
       "comparisonRequested",
     ] as const;
 

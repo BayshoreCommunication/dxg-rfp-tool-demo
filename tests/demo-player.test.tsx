@@ -96,7 +96,9 @@ const sendCampaign = async (user: ReturnType<typeof userEvent.setup>) => {
     campaignSampleRecipients,
   );
   await user.click(screen.getByTestId("generate-personalized-draft"));
-  await user.click(screen.getByTestId("email-review-confirmation"));
+  expect(screen.getByTestId("email-review-confirmation")).toBeChecked();
+  expect(screen.getByTestId("email-review-confirmation")).toBeDisabled();
+  expect(screen.getByTestId("send-campaign")).toBeEnabled();
   await user.click(screen.getByTestId("send-campaign"));
   return screen.findByTestId("campaign-sent-status", {}, { timeout: 3000 });
 };
@@ -370,10 +372,13 @@ describe("scene continuity", () => {
     expect(
       (screen.getByTestId("email-message") as HTMLTextAreaElement).value,
     ).toContain("secure, recipient-specific link");
-    expect(callout()).toHaveTextContent("Confirm the recipients and invitation text");
-    expect(screen.getByTestId("send-campaign")).toBeDisabled();
+    expect(callout()).toHaveTextContent("Click Send Campaign");
+    expect(screen.getByTestId("send-campaign")).toBeEnabled();
 
     const review = screen.getByTestId("email-review-confirmation");
+    expect(review).toBeChecked();
+    expect(review).toBeDisabled();
+    expect(review.parentElement).toHaveTextContent("checked automatically");
     const subject = screen.getByTestId("email-subject");
     await user.clear(subject);
     expect(subject).toHaveValue("");
@@ -387,25 +392,21 @@ describe("scene continuity", () => {
 
     await user.type(subject, "Invitation to respond: Northstar Leadership Summit 2026");
     await waitFor(
-      () => expect(callout()).toHaveTextContent("Confirm the recipients and invitation text"),
+      () => expect(callout()).toHaveTextContent("Click Send Campaign"),
       { timeout: 3000 },
     );
-    expect(review).toBeEnabled();
-    await user.click(review);
     expect(review).toBeChecked();
     expect(screen.getByTestId("send-campaign")).toBeEnabled();
     expect(callout()).toHaveTextContent("Click Send Campaign");
     expect(screen.getByTestId("player-next")).toBeDisabled();
 
     await user.type(subject, " — revised");
-    expect(review).not.toBeChecked();
-    expect(screen.getByTestId("send-campaign")).toBeDisabled();
+    expect(review).toBeChecked();
+    expect(screen.getByTestId("send-campaign")).toBeEnabled();
     await waitFor(
-      () => expect(callout()).toHaveTextContent("Confirm the recipients and invitation text"),
+      () => expect(callout()).toHaveTextContent("Click Send Campaign"),
       { timeout: 3000 },
     );
-    await user.click(review);
-    expect(screen.getByTestId("send-campaign")).toBeEnabled();
 
     await user.click(screen.getByTestId("send-campaign"));
     expect(screen.getByTestId("send-campaign")).toHaveAttribute("aria-busy", "true");

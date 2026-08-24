@@ -177,8 +177,8 @@ test("the whole tour is reachable with the keyboard alone", async ({ page }) => 
   );
   expect(await pressUntilFocused("generate-personalized-draft")).toBe(true);
   await page.keyboard.press("Enter");
-  expect(await pressUntilFocused("email-review-confirmation")).toBe(true);
-  await page.keyboard.press("Space");
+  await expect(page.getByTestId("email-review-confirmation")).toBeChecked();
+  await expect(page.getByTestId("email-review-confirmation")).toBeDisabled();
   expect(await pressUntilFocused("send-campaign")).toBe(true);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("campaign-sent-status")).toBeVisible();

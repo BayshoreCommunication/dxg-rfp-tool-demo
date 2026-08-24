@@ -121,7 +121,6 @@ export type SceneState = {
   campaignSubject: string;
   campaignMessage: string;
   campaignPersonalized: boolean;
-  campaignReviewed: boolean;
   campaignStatus: CampaignStatus;
   /** Step 9 */
   comparisonRequested: boolean;
@@ -159,7 +158,6 @@ export const initialSceneState: SceneState = {
   campaignSubject: campaignInvitationCopy.defaultSubject,
   campaignMessage: campaignInvitationCopy.defaultMessage,
   campaignPersonalized: false,
-  campaignReviewed: false,
   campaignStatus: "draft",
   comparisonRequested: false,
   intelligenceTab: "requirements",
@@ -256,7 +254,6 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         campaignSubject: campaignInvitationCopy.personalizedSubject,
         campaignMessage: campaignInvitationCopy.personalizedMessage,
         campaignPersonalized: true,
-        campaignReviewed: true,
         campaignStatus: "sent",
       };
     case 10:
@@ -276,7 +273,6 @@ export const sceneStateForStep = (stepNumber: number): SceneState => {
         campaignSubject: campaignInvitationCopy.personalizedSubject,
         campaignMessage: campaignInvitationCopy.personalizedMessage,
         campaignPersonalized: true,
-        campaignReviewed: true,
         campaignStatus: "sent",
         comparisonRequested: true,
       };
@@ -319,7 +315,6 @@ export type SceneAction =
   | { type: "set-campaign-subject"; value: string }
   | { type: "set-campaign-message"; value: string }
   | { type: "generate-personalized-campaign" }
-  | { type: "set-campaign-reviewed"; reviewed: boolean }
   | { type: "request-campaign-send" }
   | { type: "complete-campaign-send" }
   | { type: "request-comparison" }
@@ -444,16 +439,15 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
         ? {
             ...state,
             campaignRecipients: action.value,
-            campaignReviewed: false,
           }
         : state;
     case "set-campaign-subject":
       return state.published && state.shareOpened && state.campaignStatus === "draft"
-        ? { ...state, campaignSubject: action.value, campaignReviewed: false }
+        ? { ...state, campaignSubject: action.value }
         : state;
     case "set-campaign-message":
       return state.published && state.shareOpened && state.campaignStatus === "draft"
-        ? { ...state, campaignMessage: action.value, campaignReviewed: false }
+        ? { ...state, campaignMessage: action.value }
         : state;
     case "generate-personalized-campaign":
       return state.published &&
@@ -465,18 +459,7 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
             campaignSubject: campaignInvitationCopy.personalizedSubject,
             campaignMessage: campaignInvitationCopy.personalizedMessage,
             campaignPersonalized: true,
-            campaignReviewed: false,
           }
-        : state;
-    case "set-campaign-reviewed":
-      return state.published &&
-        state.shareOpened &&
-        state.campaignStatus === "draft" &&
-        campaignRecipientsAreValid(state.campaignRecipients) &&
-        state.campaignPersonalized &&
-        state.campaignSubject.trim().length > 0 &&
-        state.campaignMessage.trim().length > 0
-        ? { ...state, campaignReviewed: action.reviewed }
         : state;
     case "request-campaign-send":
       return state.published &&
@@ -484,7 +467,6 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
         state.campaignStatus === "draft" &&
         campaignRecipientsAreValid(state.campaignRecipients) &&
         state.campaignPersonalized &&
-        state.campaignReviewed &&
         state.campaignSubject.trim().length > 0 &&
         state.campaignMessage.trim().length > 0
         ? { ...state, campaignStatus: "sending" }

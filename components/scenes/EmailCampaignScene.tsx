@@ -44,11 +44,10 @@ export default function EmailCampaignScene() {
   const copyComplete =
     scene.campaignSubject.trim().length > 0 &&
     scene.campaignMessage.trim().length > 0;
+  const automaticallyReviewed =
+    recipientsValid && scene.campaignPersonalized && copyComplete;
   const canSend =
-    recipientsValid &&
-    scene.campaignPersonalized &&
-    scene.campaignReviewed &&
-    copyComplete &&
+    automaticallyReviewed &&
     scene.campaignStatus === "draft";
 
   const generatePersonalizedDraft = () => {
@@ -210,7 +209,7 @@ export default function EmailCampaignScene() {
               </p>
               {scene.campaignPersonalized ? (
                 <p role="status" className="mt-1.5 text-xs font-semibold text-violet-800">
-                  Personalized draft generated. Review the invitation before sending.
+                  Personalized draft generated. You can edit it before sending.
                 </p>
               ) : null}
             </div>
@@ -273,31 +272,24 @@ export default function EmailCampaignScene() {
         </div>
 
         <div className="mt-5 flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <label
-            data-demo-anchor="campaign-review-confirmation"
-            className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1 text-sm text-slate-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          <div
+            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1 text-sm text-slate-600"
           >
             <input
               data-testid="email-review-confirmation"
               type="checkbox"
-              checked={scene.campaignReviewed}
-              disabled={
-                !recipientsValid ||
-                !scene.campaignPersonalized ||
-                !copyComplete ||
-                locked
-              }
-              onChange={(event) =>
-                dispatchScene({
-                  type: "set-campaign-reviewed",
-                  reviewed: event.target.checked,
-                })
-              }
-              className="h-5 w-5 shrink-0 accent-[#0069a0]"
+              checked={automaticallyReviewed}
+              disabled
+              aria-label="Recipients and invitation text checked automatically"
+              className="h-5 w-5 shrink-0 accent-[#0069a0] disabled:opacity-100"
             />
             <ShieldCheck size={16} className="shrink-0 text-brand" aria-hidden />
-            <span>I reviewed the recipients and invitation text.</span>
-          </label>
+            <span>
+              {automaticallyReviewed
+                ? "Recipients and invitation text checked automatically."
+                : "Recipients and invitation text will be checked automatically."}
+            </span>
+          </div>
 
           <button
             type="submit"
@@ -320,7 +312,7 @@ export default function EmailCampaignScene() {
         </div>
         {!canSend && !sent && !sending ? (
           <p id={sendHelpId} className="mt-2 text-xs text-slate-500">
-            Add sample recipients, generate the personalized draft, and confirm your review to send.
+            Add sample recipients and generate the personalized draft to send.
           </p>
         ) : null}
 
